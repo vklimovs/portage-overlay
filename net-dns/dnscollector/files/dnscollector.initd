@@ -16,8 +16,9 @@ command_args="-config ${cfgfile}"
 command_background="true"
 command_user="dnscollector:dnscollector"
 pidfile="/run/${RC_SVCNAME}.pid"
-output_log="/var/log/${RC_SVCNAME}/${RC_SVCNAME}.log"
-error_log="/var/log/${RC_SVCNAME}/${RC_SVCNAME}.log"
+# Info and warnings go to stdout, errors to stderr.
+output_logger="/usr/bin/logger -S 65536 -t ${RC_SVCNAME} -p daemon.info"
+error_logger="/usr/bin/logger -S 65536 -t ${RC_SVCNAME} -p daemon.err"
 # Nothing the collector writes should be world-readable.
 umask="0007"
 # Without this a collector that dies in listen() is reported as started.
