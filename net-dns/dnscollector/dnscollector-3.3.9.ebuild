@@ -54,8 +54,10 @@ src_compile() {
 
 src_test() {
 	# ./tests holds no unit test: its one case clones the previous release
-	# from git and diffs the two binaries.
-	ego test -mod=vendor -skip TestCompare_VersionN1 ./...
+	# from git and diffs the two binaries. The *BufferLoggerIsFull cases block
+	# until one exact dropped-message count is logged; under CPU contention
+	# the count splits across monitor ticks and they hang.
+	ego test -mod=vendor -skip 'TestCompare_VersionN1|BufferLoggerIsFull' ./...
 }
 
 src_install() {
