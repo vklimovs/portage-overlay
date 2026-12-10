@@ -9,8 +9,7 @@ inherit perl-module webapp
 
 DESCRIPTION="Graphical netflow analyzer using nfdump tools"
 HOMEPAGE="https://github.com/phaag/nfsen"
-SRC_URI="https://github.com/phaag/${PN}/archive/refs/tags/v.${PV}.tar.gz -> ${P}.tar.gz"
-S="${WORKDIR}/${PN}-v.${PV}"
+SRC_URI="https://github.com/phaag/${PN}/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 
 LICENSE="BSD"
 SLOT="0"
@@ -20,7 +19,8 @@ RDEPEND="acct-group/nfsen
 	acct-user/nfsen
 	dev-perl/MailTools
 	dev-perl/Socket6
-	>=net-analyzer/nfdump-1.6.5[nfprofile]
+	dev-perl/TimeDate
+	>=net-analyzer/nfdump-1.7[nfprofile]
 	>=dev-lang/php-4.1-r0[sockets]
 	net-analyzer/rrdtool[graph,perl]"
 
