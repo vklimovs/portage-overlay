@@ -6,7 +6,7 @@ EAPI=8
 inherit go-module shell-completion systemd toolchain-funcs
 
 # Upstream tags rarely; ${PV}'s _pYYYYMMDD is this commit's date.
-COMMIT="72da9dc97227953eaf950106f4cca919217c8ae8"
+COMMIT="8574a8a0c763227a59e7cc9d561dd33ba0560af6"
 
 DESCRIPTION="Zero trust swiss army knife for X.509, OAuth, JWT and OATH OTP"
 HOMEPAGE="https://github.com/smallstep/cli"
