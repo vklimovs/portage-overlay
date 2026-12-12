@@ -28,8 +28,7 @@ S="${WORKDIR}/beats-${PV}"
 LICENSE="Apache-2.0 BSD BSD-2 ISC MIT MPL-2.0"
 SLOT="0"
 KEYWORDS="~amd64"
-# Pin comes from .go-version at the beats tag, not go.mod.
-BDEPEND=">=dev-lang/go-1.26.10"
+BDEPEND=">=dev-lang/go-1.27.4"
 
 src_prepare() {
 	default
@@ -41,9 +40,7 @@ src_compile() {
 }
 
 src_test() {
-	# The journald input tests run journalctl, which only systemd systems have.
-	# The udp input's TestInput is timing-dependent and fails about one run in
-	# ten.
+	# journald's tests need journalctl; udp's TestInput fails ~1 run in 10.
 	ego test -mod=vendor $(ego list -mod=vendor ./filebeat/... \
 		| grep -v -e '/filebeat/input/journald$' -e '/filebeat/input/net/udp$' \
 		|| die)
