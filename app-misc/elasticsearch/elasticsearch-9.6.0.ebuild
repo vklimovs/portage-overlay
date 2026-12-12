@@ -92,11 +92,9 @@ src_install() {
 }
 
 pkg_postinst() {
-	# The plugin manager needs this directory, and the server refuses to start
-	# with keepdir's placeholder inside it.
+	# The plugin manager needs it, and a keepdir placeholder stops the server.
 	mkdir -p "${EROOT}"/usr/share/${PN}/plugins || die
-	# Was the service user's home before acct-user/elasticsearch-0-r4, and
-	# merging does not reset ownership of an existing directory.
+	# Was the service user's home; merging keeps an existing dir's owner.
 	chown root:root "${EROOT}"/usr/share/${PN} || die
 
 	tmpfiles_process ${PN}.conf
