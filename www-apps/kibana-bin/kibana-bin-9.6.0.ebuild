@@ -19,8 +19,7 @@ SRC_URI="
 "
 S="${WORKDIR}/${MY_P}"
 
-# Elastic-2.0 and node_modules, plus the screenshotting plugin's bundled
-# Chromium, licensed as www-client/chromium
+# Kibana, node_modules, and the bundled Chromium as www-client/chromium
 LICENSE="0BSD Apache-2.0 Apache-2.0-with-LLVM-exceptions Base64 BlueOak-1.0.0
 	Boost-1.0 BSD BSD-2 CC-BY-3.0 CC-BY-4.0 CC0-1.0 Clear-BSD Elastic-2.0 FFT2D
 	FTL IJG ISC LGPL-2 LGPL-2.1 LGPL-3 LGPL-3+ libtiff MIT MIT-0 MPL-1.1 MPL-2.0
@@ -30,15 +29,14 @@ SLOT="0"
 KEYWORDS="-* ~amd64"
 RESTRICT="strip"
 
-# The launcher version check is disabled below, so this dep is the only guard.
-# ::gentoo does not always carry the exact nodejs version upstream pins.
+# The only guard: src_prepare disables the launcher's exact-version check.
 RDEPEND="
 	acct-group/kibana
 	acct-user/kibana
 	dev-libs/expat
 	dev-libs/nspr
 	dev-libs/nss
-	~net-libs/nodejs-24.22.1[inspector,ssl]
+	~net-libs/nodejs-24.22.3[inspector,ssl]
 "
 BDEPEND="
 	acct-group/kibana
@@ -53,7 +51,6 @@ src_prepare() {
 
 	rm -r data node plugins || die
 
-	# bin/kibana_env is sourced by the launchers, not one itself.
 	local script
 	for script in bin/kibana bin/kibana-*; do
 		grep -q '^NODE="' "${script}" || die
@@ -96,8 +93,7 @@ src_install() {
 }
 
 pkg_postinst() {
-	# Merging keeps the ownership of an existing directory, and earlier
-	# versions left this one world-readable while kibana.yml holds credentials.
+	# Merging keeps an existing dir's mode; old versions left it world-readable.
 	chown root:${MY_PN} "${EROOT}"/etc/${MY_PN} || die
 	chmod 2750 "${EROOT}"/etc/${MY_PN} || die
 }
