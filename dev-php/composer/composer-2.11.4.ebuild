@@ -19,7 +19,7 @@ SRC_URI="https://github.com/vklimovs/portage-overlay/releases/download/${P}-vend
 # through git rev-list/describe, and GitHub's git-archive honors export-ignore,
 # which strips CHANGELOG.md, README.md and doc/ out from under DOCS.
 EGIT_REPO_URI="https://github.com/${PN}/${PN}"
-EGIT_COMMIT="472b418967419c6124edd91dc6310a3bec091dae"
+EGIT_COMMIT="d55fa03e49a8196d671e0a2ad8358b642ae85f2e"
 
 # composer itself
 LICENSE="MIT"
@@ -29,7 +29,7 @@ SLOT="0"
 KEYWORDS=""
 IUSE="doc"
 
-RDEPEND=">=dev-lang/php-8.2:*[cli,phar]"
+RDEPEND="dev-lang/php:*[cli,filter,phar]"
 BDEPEND="${RDEPEND}"
 
 DOCS=( CHANGELOG.md README.md )
@@ -37,6 +37,16 @@ DOCS=( CHANGELOG.md README.md )
 src_unpack() {
 	git-r3_src_unpack
 	unpack "${P}-vendor.tar.xz"
+}
+
+src_prepare() {
+	default
+
+	# A prebuilt helper that symfony/console runs only on Windows.
+	# bin/compile insists on bundling it, so it goes into the phar empty.
+	local exe=vendor/symfony/console/Resources/bin/hiddeninput.exe
+	[[ -s ${exe} ]] || die "${exe} changed"
+	: > "${exe}" || die
 }
 
 src_compile() {
