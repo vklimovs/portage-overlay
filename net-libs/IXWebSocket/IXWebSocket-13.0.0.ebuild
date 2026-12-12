@@ -5,23 +5,17 @@ EAPI=8
 
 inherit cmake
 
-# Past 12.1.0 because before upstream #618 a TLS server busy-loops SSL_accept()
-# on its only accept thread with no deadline, so one TCP peer that never sends a
-# ClientHello locks everyone out of net-analyzer/zeek's TLS WebSocket API.
-# ${PV}'s _pYYYYMMDD is this commit's date.
-COMMIT="ac84ac854e093c766353a14e36b9543e9ff1840b"
-
 DESCRIPTION="Lightweight C++ WebSocket and HTTP client and server library"
 HOMEPAGE="https://github.com/machinezone/IXWebSocket"
-SRC_URI="https://github.com/machinezone/IXWebSocket/archive/${COMMIT}.tar.gz
+SRC_URI="https://github.com/machinezone/IXWebSocket/archive/v${PV}.tar.gz
 	-> ${P}.tar.gz"
-S="${WORKDIR}/IXWebSocket-${COMMIT}"
+S="${WORKDIR}/IXWebSocket-${PV}"
 
 LICENSE="BSD"
-# Upstream breaks ABI under the libixwebsocket.so.12 SONAME (12.1.0 made
-# Socket::isReadyToWrite() virtual; later commits grow ix::WebSocket), so the
-# subslot is ${PV} and every bump rebuilds consumers.
-SLOT="0/12.1.0_p20261105"
+# Upstream has broken ABI without a SONAME bump (12.1.0 made
+# Socket::isReadyToWrite() virtual under libixwebsocket.so.12), so the subslot
+# is ${PV} and every bump rebuilds consumers.
+SLOT="0/13.0.0"
 KEYWORDS="~amd64"
 
 RDEPEND="
