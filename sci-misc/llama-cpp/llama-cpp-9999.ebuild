@@ -14,19 +14,20 @@ if [[ ${PV} == *9999* ]]; then
 	inherit git-r3
 	EGIT_REPO_URI="https://github.com/ggml-org/llama.cpp.git"
 else
-	# Upstream cuts semver tags (docs/release.md) alongside the per-commit bNNNN
-	# nightly tags; both point at the same commits, only the vX.Y.Z ones are
-	# releases.
+	# Only the vX.Y.Z tags are releases; bNNNN are per-commit nightlies.
 	SRC_URI="https://github.com/ggml-org/llama.cpp/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 	S="${WORKDIR}/llama.cpp-${PV}"
 	KEYWORDS="~amd64"
 fi
 
+# llama.cpp itself
 LICENSE="MIT"
+# Third-party code copied into the tree
+LICENSE+=" public-domain Unlicense"
 SLOT="0"
-IUSE="blis cpu_flags_x86_avx cpu_flags_x86_avx2 cpu_flags_x86_f16c
-	cpu_flags_x86_fma3 cpu_flags_x86_sse4_2 cuda flexiblas openblas opencl
-	+openmp openssl rocm rpc vulkan"
+IUSE="blis cpu_flags_x86_avx cpu_flags_x86_avx2 cpu_flags_x86_bmi2
+	cpu_flags_x86_f16c cpu_flags_x86_fma3 cpu_flags_x86_sse4_2 cuda flexiblas
+	openblas opencl +openmp openssl rocm rpc vulkan"
 
 REQUIRED_USE="
 	?? ( blis flexiblas openblas )
@@ -37,8 +38,7 @@ REQUIRED_USE="
 	rocm? ( ${ROCM_REQUIRED_USE} )
 "
 
-# The tokenizer tests git-clone a vocab repo from HuggingFace and cannot run
-# in the sandbox.
+# The tokenizer tests git-clone vocab models from HuggingFace.
 RESTRICT="test"
 
 CDEPEND="
@@ -93,15 +93,16 @@ src_configure() {
 		-DCMAKE_SKIP_BUILD_RPATH=ON
 		-DGGML_AVX=$(usex cpu_flags_x86_avx ON OFF)
 		-DGGML_AVX2=$(usex cpu_flags_x86_avx2 ON OFF)
+		-DGGML_BMI2=$(usex cpu_flags_x86_bmi2 ON OFF)
 		-DGGML_CUDA=$(usex cuda ON OFF)
 		-DGGML_F16C=$(usex cpu_flags_x86_f16c ON OFF)
 		-DGGML_FMA=$(usex cpu_flags_x86_fma3 ON OFF)
-		# OFF does not mean scalar: it hands the choice to ggml's INS_ENB, which
-		# force-enables AVX2/FMA regardless of CPU_FLAGS_X86 (SIGILL on older CPUs)
-		# and drops to no SIMD at all if SOURCE_DATE_EPOCH is set. Hence the
-		# explicit GGML_* mapping above -- fma3 is Gentoo's name for GGML_FMA.
+		# OFF alone enables SSE4.2 to AVX2, BMI2, FMA and F16C (none under
+		# SOURCE_DATE_EPOCH), so each is mapped from CPU_FLAGS_X86.
 		-DGGML_NATIVE=OFF
 		-DGGML_OPENCL=$(usex opencl ON OFF)
+		# ON dlopens Qualcomm's prebuilt Adreno kernel library.
+		-DGGML_OPENCL_USE_ADRENO_BIN_KERNELS=OFF
 		-DGGML_OPENMP=$(usex openmp ON OFF)
 		-DGGML_RPC=$(usex rpc ON OFF)
 		-DGGML_SSE42=$(usex cpu_flags_x86_sse4_2 ON OFF)
