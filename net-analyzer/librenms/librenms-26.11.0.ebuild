@@ -21,7 +21,20 @@ SRC_URI="
 	https://github.com/vklimovs/portage-overlay/releases/download/${P}-vendor.tar.xz/${P}-vendor.tar.xz
 "
 
-LICENSE="GPL-3+ 0BSD Apache-2.0 BSD BSD-2 GPL-2 GPL-2+ ISC LGPL-2.1 LGPL-2.1+ LGPL-3+ MIT QPL-1.0"
+# librenms itself
+LICENSE="GPL-3+"
+# Third-party code copied into the tree
+LICENSE+=" BSD BSD-2 CC0-1.0 GPL-2+ MIT"
+# Vendored package licenses
+LICENSE+=" 0BSD Apache-2.0 BitstreamVera BSD GPL-2+ LGPL-2.1 LGPL-2.1+ LGPL-3+"
+LICENSE+=" MIT QPL-1.0 Unicode-3.0 Unicode-DFS-2016"
+# Bundled web assets
+LICENSE+=" Apache-2.0 Artistic BEER-WARE BitstreamVera BSD BSD-2 CC-BY-3.0"
+LICENSE+=" CC-BY-4.0 CC-BY-SA-3.0 GPL-2 ISC MIT OFL-1.1"
+LICENSE+=" || ( LGPL-2.1 EPL-1.0 )"
+# IETF, Net-SNMP, FreeBSD, OpenBSD and Greenbone MIBs
+LICENSE+=" BSD BSD-2 HPND ISC LGPL-3+"
+# The other vendor MIBs reserve all rights, grant use only, or state nothing.
 SLOT="0"
 KEYWORDS="~amd64"
 
@@ -31,7 +44,7 @@ RDEPEND="
 	acct-group/librenms
 	acct-user/librenms
 	app-admin/sudo
-	>=dev-lang/php-8.2:*[cli,curl,fpm,gd,mysql,mysqli,pdo,session,simplexml,snmp,sockets,ssl,unicode,xml,zip,zlib,ldap?]
+	>=dev-lang/php-8.4:*[cli,curl,fileinfo,filter,fpm,gd,mysql,mysqli,pcntl,pdo,posix,session,simplexml,snmp,sockets,ssl,tokenizer,unicode,xml,zip,zlib,ldap?]
 	dev-php/pecl-imagick
 	dev-php/pecl-memcached
 	dev-python/command-runner
@@ -84,6 +97,10 @@ src_install() {
 	rm -f -- *.md || die
 
 	rm -rf cache logs rrd storage bootstrap/cache || die
+	# Prebuilt files nothing here uses: a helper that symfony/console runs
+	# only on Windows, and the SQLite cache of laravel-restify's docs site.
+	rm vendor/symfony/console/Resources/bin/hiddeninput.exe || die
+	rm -r vendor/binaryk/laravel-restify/docs-v3/.data || die
 
 	dodir "${LIBRENMS_HOME}"
 	cp -a . "${ED}${LIBRENMS_HOME}/" || die
@@ -112,7 +129,7 @@ src_install() {
 	newins dist/librenms.cron librenms
 
 	systemd_dounit dist/librenms-scheduler.service \
-		dist/librenms-scheduler.timer
+		dist/librenms-scheduler.timer dist/librenms-worker.service
 
 	insinto /etc/mysql/mariadb.d
 	doins "${FILESDIR}/80-librenms.cnf"
