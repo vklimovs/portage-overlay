@@ -6,11 +6,11 @@ EAPI=8
 inherit toolchain-funcs
 
 # Tracks upstream HEAD rather than the submodule app-misc/nsjail pins: nsjail
-# uses only the stable kafel_ctx_t API and binds the subslot, so a bump needs no
+# uses only the stable kafel_ctxt_t API and binds the subslot, so a bump needs no
 # nsjail edit. But an API-compatible kafel can still emit different BPF, so a
 # bump is not done until nsjail is re-emerged and a KILL{mkdir} policy is
 # confirmed to kill while ALLOW{mkdir} passes.
-COMMIT="00065052c52c42a084fa0423f1a486f6c21d2a04"
+COMMIT="df38168919485d6dbc51cf69f440f08ef72d7fc8"
 
 DESCRIPTION="Seccomp-bpf policy language and compiler library"
 HOMEPAGE="https://github.com/google/kafel"
