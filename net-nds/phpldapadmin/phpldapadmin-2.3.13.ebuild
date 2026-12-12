@@ -29,14 +29,12 @@ S="${WORKDIR}/${MY_PN}-${PV}"
 LICENSE="GPL-2"
 # Vendored package licenses
 LICENSE+=" Apache-2.0 BSD CC-BY-4.0 MIT OFL-1.1"
-SLOT="2.3.12"
+SLOT="2.3.13"
 KEYWORDS="~amd64"
 
-# PHP extensions required by phpLDAPadmin (ext-fileinfo, ext-iconv) and
-# Laravel 12 (ext-mbstring/unicode, ext-openssl/ssl) and for running
-# artisan commands (cli) and serving via PHP-FPM (fpm).
+# composer.lock's ext- requirements, cli for artisan, fpm to serve it
 RDEPEND="
-	>=dev-lang/php-8.4:*[cli,fpm,ldap,ssl,unicode]
+	>=dev-lang/php-8.4:*[cli,ctype,fileinfo,filter,fpm,iconv,ldap,session,ssl,tokenizer,unicode,xml]
 	virtual/httpd-php
 "
 
@@ -47,24 +45,26 @@ src_compile() {
 }
 
 src_install() {
-	# Remove developer/build-only files not needed at runtime
 	rm -rf .github .gitea docker tests || die
 	rm -f .editorconfig .gitattributes .gitignore phpunit.xml \
 		package.json package-lock.json webpack.mix.js || die
+
+	# Windows-only prebuilt helper, and dirs that would install empty.
+	rm vendor/symfony/console/Resources/bin/hiddeninput.exe || die
+	rmdir vendor/symfony/console/Resources/bin \
+		vendor/symfony/mime/Resources/bin \
+		vendor/symfony/mime/Resources \
+		vendor/symfony/string/Resources/bin || die
 
 	insinto "${PLA_HOME}"
 	doins -r app bootstrap config database public resources routes \
 		storage templates vendor
 	doins VERSION artisan composer.json composer.lock
 
-	# Rename the example env file to the live config
 	newins .env.example .env
 
-	# artisan is a PHP CLI script that must be executable
 	fperms 0755 "${PLA_HOME}/artisan"
 
-	# Laravel requires these directories to be writable by the web server.
-	# keepdir ensures they exist even when empty (git does not track empty dirs).
 	keepdir \
 		"${PLA_HOME}"/storage/app/public \
 		"${PLA_HOME}"/storage/framework/cache/data \
