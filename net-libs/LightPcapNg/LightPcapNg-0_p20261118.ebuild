@@ -5,7 +5,7 @@ EAPI=8
 
 inherit cmake
 
-COMMIT="42702392d2c0b3e03efcfbe6095816137cc2a89a"
+COMMIT="9f53b171d7ae70c6dc771b1e364a17b457183c90"
 
 DESCRIPTION="Light PcapNg read, write and manipulation API"
 HOMEPAGE="https://github.com/Technica-Engineering/LightPcapNg"
