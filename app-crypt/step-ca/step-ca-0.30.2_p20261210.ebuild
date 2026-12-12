@@ -6,7 +6,7 @@ EAPI=8
 inherit go-module systemd
 
 # Upstream tags rarely; ${PV}'s _pYYYYMMDD is this commit's date.
-COMMIT="2acc1ee71c5dc37aaa1286a56ebac5c8c1f17131"
+COMMIT="a4f00d0ba02bd40d05218b1a090c2711fb7eeab3"
 
 DESCRIPTION="Private certificate authority and ACME server"
 HOMEPAGE="https://github.com/smallstep/certificates"
