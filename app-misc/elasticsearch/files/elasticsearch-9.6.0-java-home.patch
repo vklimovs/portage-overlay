@@ -1,0 +1,16 @@
+Upstream defaults to the bundled JDK, which the ebuild removes.
+
+--- a/bin/elasticsearch-env
++++ b/bin/elasticsearch-env
+@@ -32,6 +32,11 @@
+ done
+ ES_HOME=`dirname "$ES_HOME"`
+ 
++if [ -z "$ES_JAVA_HOME" ]; then
++  GENTOO_VM=$(depend-java-query --get-vm virtual/jdk:25)
++  ES_JAVA_HOME=$(java-config --select-vm="$GENTOO_VM" --jdk-home)
++fi
++
+ # now set the path to java
+ if [ ! -z "$ES_JAVA_HOME" ]; then
+   JAVA="$ES_JAVA_HOME/bin/java"

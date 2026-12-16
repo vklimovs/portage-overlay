@@ -1,11 +1,4 @@
 #!/bin/sh
-
-# This wrapper script allows SystemD to feed a file containing a passphrase into
-# the main Elasticsearch startup script
-
-if [ -n "$ES_KEYSTORE_PASSPHRASE_FILE" ] ; then
-  exec /usr/share/elasticsearch/bin/elasticsearch "$@" \
-    < "$ES_KEYSTORE_PASSPHRASE_FILE"
-else
-  exec /usr/share/elasticsearch/bin/elasticsearch "$@"
-fi
+# This lets systemd feed a keystore passphrase file to Elasticsearch on stdin.
+[ -z "$ES_KEYSTORE_PASSPHRASE_FILE" ] || exec < "$ES_KEYSTORE_PASSPHRASE_FILE"
+exec /usr/share/elasticsearch/bin/elasticsearch "$@"

@@ -1,1 +1,3 @@
 d /run/elasticsearch 0755 elasticsearch elasticsearch -
+d /var/lib/elasticsearch 0750 elasticsearch elasticsearch -
+d /var/log/elasticsearch 0750 elasticsearch elasticsearch -
