@@ -5,30 +5,28 @@ EAPI=8
 
 inherit go-module systemd
 
-# Upstream tags rarely; ${PV}'s _pYYYYMMDD is this commit's date.
-COMMIT="a4f00d0ba02bd40d05218b1a090c2711fb7eeab3"
-
 DESCRIPTION="Private certificate authority and ACME server"
 HOMEPAGE="https://github.com/smallstep/certificates"
 
 # To generate the vendor tarball:
-#   tar -xf ${P}.tar.gz
-#   cd certificates-*/
+#   mkdir ${P}
+#   tar -xf ${P}.tar.gz -C ${P}
+#   cd ${P}
 #   go mod vendor
-#   cd ..
 #   tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
-#       -cf - certificates-*/vendor | xz -9e >"${P}-vendor.tar.xz"
+#       -cf - vendor | xz -9e >"../${P}-vendor.tar.xz"
 SRC_URI="
-	https://github.com/smallstep/certificates/archive/${COMMIT}.tar.gz
+	https://github.com/smallstep/certificates/releases/download/v${PV}/step-ca_${PV}.tar.gz
 		-> ${P}.tar.gz
 	https://github.com/vklimovs/portage-overlay/releases/download/${P}-vendor.tar.xz/${P}-vendor.tar.xz
 "
-S="${WORKDIR}/certificates-${COMMIT}"
+S="${WORKDIR}"
 
 # step-ca itself
 LICENSE="Apache-2.0"
 # Vendored package licenses
-LICENSE+=" BSD BSD-2 MIT MPL-2.0 pkcs11? ( OASIS-Open )"
+LICENSE+=" BSD BSD-1 BSD-2 CC0-1.0 MIT MPL-2.0 Unicode-3.0 Unicode-DFS-2016"
+LICENSE+=" pkcs11? ( OASIS-Open )"
 SLOT="0"
 KEYWORDS="~amd64"
 IUSE="pcsc-lite pkcs11"
@@ -49,15 +47,17 @@ src_configure() {
 }
 
 src_compile() {
-	# Unset, BuildTime makes `step-ca version` print the current time.
+	# Unset, BuildTime makes `step-ca version` print the current time. Every
+	# file in the release tarball carries the release commit's time.
+	local date
+	date=$(date -u -r go.mod +%Y%m%d) || die
 	ego build -trimpath \
-		-ldflags "-X main.Version=${PV} -X main.BuildTime=${PV##*_p}" \
+		-ldflags "-X main.Version=${PV} -X main.BuildTime=${date}" \
 		./cmd/step-ca
 }
 
 src_test() {
-	# Upstream also tests with -tags tpmsimulator, but go mod vendor leaves
-	# out the ms-tpm-20-ref C sources go-tpm-tools' simulator compiles.
+	# Upstream's -tags tpmsimulator tests need C sources go mod vendor omits.
 	# The skipped test fetches https://smallstep.com.
 	ego test -skip 'Test_newHTTPClient/SystemCertPool' ./...
 }
