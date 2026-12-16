@@ -12,8 +12,7 @@ inherit go-module optfeature zig-utils
 DESCRIPTION="Markup-aware linter for prose"
 HOMEPAGE="https://vale.sh/ https://github.com/vale-cli/vale"
 
-# go.mod's github.com/smacker/go-tree-sitter, whose grammar sources the
-# tests compile.
+# The tests compile the grammar sources of go.mod's smacker/go-tree-sitter.
 TS_COMMIT="dd81d9e9be82a8cac96ed1d50c7389c5f1997c02"
 
 # To generate the vendor tarball:
@@ -35,13 +34,11 @@ SRC_URI="
 # vale itself and the code it ports or copies
 LICENSE="Apache-2.0 BSD BSD-2 MIT public-domain"
 # Vendored package licenses
-LICENSE+=" Apache-2.0 BSD BSD-2 MIT"
+LICENSE+=" Apache-2.0 BSD BSD-2 MIT Unicode-3.0"
 # Embedded en_US dictionary (SCOWL en_US-large)
 LICENSE+=" Ispell myspell-en_CA-KevinAtkinson Princeton public-domain"
 # Training data of prose's embedded English tagger model
 LICENSE+=" Apache-2.0 BSD CC-BY-4.0 CC-BY-SA-4.0 MIT"
-# sentences embeds NLTK's English punkt model, trained on the LDC's WSJ;
-# NLTK states no license for it, leaving only sentences' MIT on record.
 SLOT="0"
 KEYWORDS="~amd64"
 IUSE="test"
@@ -65,8 +62,7 @@ pkg_setup() {
 src_prepare() {
 	default
 
-	# typst.wasm is a prebuilt typst2vast. Build vale_nocode's stub in its
-	# place, so .typ files need an installed typst2vast.
+	# typst.wasm is prebuilt. Without it, .typ needs an installed typst2vast.
 	local d=internal/lint/typst
 	rm "${d}"/{typst.go,typst.wasm,typst_test.go} || die
 	sed -i '\|^//go:build vale_nocode$|d' "${d}"/stub.go || die
@@ -83,9 +79,7 @@ src_test() {
 	grep -q "smacker/go-tree-sitter v.*-${TS_COMMIT:0:12}$" go.mod ||
 		die "TS_COMMIT is not go.mod's go-tree-sitter"
 
-	# build.sh fetches the grammar sources, starts every compile at once
-	# behind a bare `wait` that hides failures, and shrinks each module with
-	# binaryen's wasm-opt, which is not packaged and only saves space.
+	# build.sh's bare `wait` hides failed builds, and wasm-opt is not packaged.
 	sed -i \
 		-e '/^go mod download /d' \
 		-e "s|^TS=.*|TS=${WORKDIR}/go-tree-sitter-${TS_COMMIT}|" \
@@ -95,7 +89,7 @@ src_test() {
 		grammars/build.sh || die
 	grep -qx '  build "$name" "$symbol" "$dir"' grammars/build.sh ||
 		die "build.sh changed"
-	# build.sh runs `zig`; make it the slot zig-utils found.
+	# build.sh runs `zig`, so point that at the slot zig-utils found.
 	mkdir -p "${T}"/bin || die
 	ln -sf "${ZIG_EXE}" "${T}"/bin/zig || die
 	# zig draws a progress display whenever stderr is a terminal.
@@ -109,6 +103,8 @@ src_test() {
 		'^TestLibrary$' '^TestNoPkgFound$' '^TestScenarios$/^pkg$'
 		# These read Typst.
 		'^TestRawParity$' '^TestScenarios$/^lint$/^typst(-scopes)?$'
+		'^TestScopeIsolation$/^typ$'
+		'^TestScopeIsolationBeyondMarkup$/^frontmatter$/^typ-'
 	)
 	ego test -skip "$(IFS='|'; echo "${skip[*]}")" ./...
 }
