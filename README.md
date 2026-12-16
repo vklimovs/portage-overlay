@@ -90,7 +90,8 @@ is the reference implementation.
 | | |
 | --- | --- |
 | Copyright header | Exact copy of the live `header.txt` — `# Copyright <current year> Gentoo Authors`, not `skel.ebuild`'s `1999-YYYY` range. |
-| Comments | Ultra-terse, and only two kinds. A *why*: the reasoning behind a constraint a reader could not infer (a pin, a CVE ID, an upstream issue gating a workaround, an automagic dependency being gated). A *gotcha*: behavior that neither upstream's documentation nor the resulting failure would tell you, such as a cmake variable that is silently a no-op. Never a restatement of what the line does, and never the obvious. The vendor-tarball recipes are instructional rather than either. |
+| Comments | Ultra-terse, and only two kinds. A *why*: the reasoning behind a constraint a reader could not infer (a pin, a CVE ID, an upstream issue gating a workaround, an automagic dependency being gated). A *gotcha*: behavior that neither upstream's documentation nor the resulting failure would tell you, such as a cmake variable that is silently a no-op. Never a restatement of what the line does, and never the obvious. The vendor-tarball recipes are instructional rather than either. Write comments as ordinary sentences, not fragments strung together with semicolons. |
+| `LICENSE` | Every open licence that covers an installed file, including vendored code, bundled assets and embedded data. Group the tokens under short labels by where they come from, and be able to point at a file for each one. Parts that grant no open licence are left out, and the ebuild does not comment on them. |
 | `SLOT` | Literal: `SLOT="0/0.18.5"`, never `0/$(ver_cut 1-3)`. Package-manager metadata is written out, not computed. |
 | Version bounds | Only from a demonstrated failure or a documented upstream minimum; the bound *is* the record of that evidence. Never derived from whatever version upstream vendors. |
 | Patches | `${P}-description.patch`, the version being the one the patch was written against. On a bump, keep the old name unless the patch was actually regenerated. |
@@ -201,7 +202,8 @@ provokes read timeouts from a throttling mirror.
   `emerge --config` runs upstream's security auto-configuration. The
   `LICENSE` lists are derived, not copied: every `node_modules/*/package.json`
   plus www-client/chromium's set for the bundled headless_shell (kibana), the
-  tarball's NOTICE and LICENSE files (elasticsearch), and `go version -m` on
+  licence files inside every jar and what each native binary links in
+  (elasticsearch, whose NOTICE.txt misses some), and `go version -m` on
   the built binary mapped to the vendored licence files (filebeat). Filebeat's
   test phase skips the udp input, whose `TestInput` fails about one run
   in ten, and the journald input, whose tests need journalctl.
