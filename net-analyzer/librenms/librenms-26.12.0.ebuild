@@ -174,8 +174,11 @@ pkg_config() {
 
 	cd "${EROOT}${LIBRENMS_HOME}" || die
 
-	einfo "Generating Laravel APP_KEY (idempotent)"
-	sudo -u librenms -- php artisan key:generate --force || die
+	# key:generate replaces a set key, leaving stored secrets undecryptable.
+	if ! grep -q '^APP_KEY=.' "${EROOT}${LIBRENMS_ETC}/.env"; then
+		einfo "Generating Laravel APP_KEY"
+		sudo -u librenms -- php artisan key:generate || die
+	fi
 
 	einfo "Running database migrations"
 	sudo -u librenms -- ./lnms migrate --force || die
