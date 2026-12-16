@@ -26,15 +26,13 @@ LICENSE="GPL-3+"
 # Third-party code copied into the tree
 LICENSE+=" BSD BSD-2 CC0-1.0 GPL-2+ MIT"
 # Vendored package licenses
-LICENSE+=" 0BSD Apache-2.0 BitstreamVera BSD GPL-2+ LGPL-2.1 LGPL-2.1+ LGPL-3+"
-LICENSE+=" MIT QPL-1.0 Unicode-3.0 Unicode-DFS-2016"
+LICENSE+=" 0BSD Apache-2.0 BitstreamVera BSD GPL-2+ HPND LGPL-2.1 LGPL-2.1+"
+LICENSE+=" LGPL-3+ MIT public-domain QPL-1.0 Unicode-3.0 Unicode-DFS-2016 W3C"
 # Bundled web assets
-LICENSE+=" Apache-2.0 Artistic BEER-WARE BitstreamVera BSD BSD-2 CC-BY-3.0"
-LICENSE+=" CC-BY-4.0 CC-BY-SA-3.0 GPL-2 ISC MIT OFL-1.1"
-LICENSE+=" || ( LGPL-2.1 EPL-1.0 )"
-# IETF, Net-SNMP, FreeBSD, OpenBSD and Greenbone MIBs
-LICENSE+=" BSD BSD-2 HPND ISC LGPL-3+"
-# The other vendor MIBs reserve all rights, grant use only, or state nothing.
+LICENSE+=" Apache-2.0 Artistic BEER-WARE BitstreamVera BSD BSD-2 CC-BY-4.0"
+LICENSE+=" GPL-2 ISC MIT OFL-1.1 || ( LGPL-2.1 EPL-1.0 )"
+# MIBs
+LICENSE+=" Apache-2.0 BEER-WARE BSD BSD-2 HPND ISC LGPL-3+ public-domain"
 SLOT="0"
 KEYWORDS="~amd64"
 
@@ -82,11 +80,9 @@ src_prepare() {
 }
 
 src_install() {
-	rm -rf .agents .github doc licenses tests || die
-	# No -f: an entry upstream has dropped must fail the build rather than be
-	# skipped, since the file it was replaced by would otherwise ship silently
-	# (26.8.2 swapped .php-cs-fixer.php for pint.json this way).
-	rm .editorconfig .git-blame-ignore-revs \
+	# Without -f, a dropped entry breaks the build before its successor ships.
+	rm -r .agents .ai .github doc licenses tests || die
+	rm .coderabbit.yaml .editorconfig .git-blame-ignore-revs \
 		LICENSE.txt mkdocs.yml package.json package-lock.json phpunit.xml \
 		phpstan-baseline-deprecated.neon phpstan-deprecated.neon \
 		phpstan-legacy.neon phpstan.neon pint.json \
@@ -96,11 +92,8 @@ src_install() {
 		README.md SECURITY.md
 	rm -f -- *.md || die
 
-	rm -rf cache logs rrd storage bootstrap/cache || die
-	# Prebuilt files nothing here uses: a helper that symfony/console runs
-	# only on Windows, and the SQLite cache of laravel-restify's docs site.
+	rm -r cache logs rrd storage bootstrap/cache || die
 	rm vendor/symfony/console/Resources/bin/hiddeninput.exe || die
-	rm -r vendor/binaryk/laravel-restify/docs-v3/.data || die
 
 	dodir "${LIBRENMS_HOME}"
 	cp -a . "${ED}${LIBRENMS_HOME}/" || die
