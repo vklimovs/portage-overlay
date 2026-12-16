@@ -42,8 +42,6 @@ LICENSE+=" Unlicense ZLIB"
 LICENSE+=" Apache-2.0 Apache-2.0-with-LLVM-exceptions BSD BSD-2 Boost-1.0"
 LICENSE+=" CC0-1.0 CDLA-Permissive-2.0 GPL-2-with-linking-exception ISC"
 LICENSE+=" LGPL-2.1+ MPL-2.0 OPENLDAP Unicode-3.0 ZLIB || ( MIT-0 Unlicense )"
-# The embedded claude-agent-sdk JS reserves all rights, and four Shiki
-# grammars state no license; neither is listed.
 SLOT="0"
 KEYWORDS="~amd64 ~arm64"
 IUSE="cpu_flags_x86_avx2"
