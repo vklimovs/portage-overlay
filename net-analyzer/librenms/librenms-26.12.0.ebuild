@@ -135,10 +135,9 @@ src_install() {
 }
 
 pkg_postinst() {
-	# Upstream's composer post-autoload-dump hook clears these, and the vendor
-	# tarball's --no-scripts skips it. Stale copies name removed providers.
-	local bootstrap="${EROOT}${LIBRENMS_CACHE}/bootstrap"
-	rm -f "${bootstrap}"/{config,packages,services}.php || die
+	# The old version's caches break the new one, and nothing else clears them.
+	rm -f "${EROOT}${LIBRENMS_CACHE}"/bootstrap/*.php \
+		"${EROOT}${LIBRENMS_LIB}"/storage/framework/views/*.php || die
 
 	elog
 	elog "Configure your database (MariaDB recommended) before first use:"
