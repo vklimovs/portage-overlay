@@ -2,8 +2,8 @@
 
 Personal Gentoo overlay: network monitoring and security tooling, directory
 services, backup infrastructure, and the libraries those pull in. Everything
-here is missing from ::gentoo or carries local patches. EAPI 8 throughout,
-one profile, one maintainer.
+here is missing from ::gentoo or patched locally. EAPI 8 throughout, one
+profile, one maintainer.
 
 ## Using it
 
@@ -12,116 +12,112 @@ eselect repository add vklimovs git https://github.com/vklimovs/portage-overlay.
 emaint sync -r vklimovs
 ```
 
-Packages are keyworded `~amd64` (some also `~x86` or `~arm64`), so most need
-an entry in `/etc/portage/package.accept_keywords`.
+Packages are `~amd64` (some also `~x86` or `~arm64`), so most need an entry in
+`/etc/portage/package.accept_keywords`.
 
-On the hosts the ansible sync procedure manages, the repos.conf section is
-named `local` while `profiles/repo_name` says `vklimovs`. That is deliberate,
-so packages from here show up as `::local` in `emerge` output and in the VDB.
+Hosts synced by the ansible procedure deliberately name the repos.conf section
+`local` while `profiles/repo_name` says `vklimovs`, so packages show as
+`::local` in `emerge` output and the VDB.
 
 ## How this overlay differs from ::gentoo
 
 Ebuilds follow the [devmanual](https://devmanual.gentoo.org/) and the
-[QA policy guide](https://projects.gentoo.org/qa/policy-guide/). Only the
-departures are recorded here: where the overlay tightens a rule, and where a
-rule written for a multi-arch, multi-maintainer tree is met differently by a
-single-profile personal overlay.
+[QA policy guide](https://projects.gentoo.org/qa/policy-guide/). Only departures
+are recorded here: rules the overlay tightens, and rules written for a
+multi-arch, multi-maintainer tree that a single-profile personal overlay meets
+differently.
 
-**Stricter.** Vendored third-party code is unbundled as policy rather than
-per-package judgment, with no `system-*` / `bundled-libs` USE flags, and
-`src_prepare` deletes every vendored tree not on an explicit allowlist — a
-bump that vendors something new fails the build instead of compiling
-silently. [UNBUNDLING.md](UNBUNDLING.md) is the policy; `net-analyzer/zeek`
-is the reference implementation.
+**Stricter.** Vendored third-party code is unbundled as policy, not per-package
+judgment. [UNBUNDLING.md](UNBUNDLING.md) is the policy, `net-analyzer/zeek` the
+reference implementation.
 
 **Adapted to local conditions.**
 
-- *Keywords, not stabilization.* Packages ship `~arch` and stay there — no
-  arch team, no stabilization workflow — so `PotentialStable` is off.
-  `dev-perl/BackupPC-XS` is the one exception, added stable in 2016 and left
-  that way.
-- *One profile is the QA target.* `amd64/23.0/desktop/plasma/hardened` is the
-  only profile configured and the only one anything is built against, so
-  findings from elsewhere belong upstream: `NonsolvableDepsInDev` is off
-  because the zeek/nodejs failure it reports lives in the `amd64/23.0/x32`
-  dev profile, and the fix belongs in Gentoo's x32 `package.use.mask`.
-- *`package.mask` blocks carry rationale, not attribution.* Each block is its
-  reason and the atom; with one maintainer, git holds the rest.
-- *Thin manifests.* `Manifest` files list distfiles and nothing else; none
-  carries an `EBUILD`, `AUX`, or `MISC` line. Refresh with
-  `ebuild <cat>/<pn>/<pn>-<ver>.ebuild manifest` when distfiles change.
+- *Keywords, not stabilization.* Packages stay `~arch`, with no arch team or
+  stabilization workflow, so `PotentialStable` is off. The one exception is
+  `dev-perl/BackupPC-XS`, added stable in 2016 and left that way.
+- *One profile is the QA target.* Only `amd64/23.0/desktop/plasma/hardened` is
+  configured and built against, so other profiles' findings belong upstream.
+  `NonsolvableDepsInDev` is off: the zeek/nodejs failure it reports is in the
+  `amd64/23.0/x32` dev profile, and the fix belongs in Gentoo's x32
+  `package.use.mask`.
+- *`package.mask` blocks carry rationale, not attribution:* the reason and the
+  atom. With one maintainer, git holds the rest.
+- *Thin manifests.* `Manifest` files list only distfiles (no `EBUILD`, `AUX` or
+  `MISC`), refreshed with `ebuild <cat>/<pn>/<pn>-<ver>.ebuild manifest`
+  whenever distfiles change.
 
 ## Maintenance standard
 
-- **Evidence, not assertion.** `<dev-libs/reproc-14.2.5` exists because
-  14.2.5 made `reproc::event::source::process` by-value and broke Spicy — not
-  because a bundled copy happened to be older. Fork distance is read off
-  `ahead_by`: zeek's rapidjson and libkqueue "forks" measure zero and are
-  treated as vanilla snapshots. Patch naming was settled by counting the live
-  tree — 13,876 patches, 86.8% carrying a version.
-- **Mechanism, not intention.** zeek's `keep_bundled` allowlist deletes every
-  unlisted tree under `auxil/` and `3rdparty/` *and* dies on entries that
-  matched nothing, so a newly vendored dep fails loudly and a stale exception
-  cannot rot in place. The allowlist doubles as the package's bundled-code
-  inventory for CVE triage.
-- **Diagnose, don't dismiss.** pkgcheck findings get traced to a cause.
-  `UnusedInherits: bash-completion-r1` was real: that eclass is now a shim
-  whose entire body is `inherit shell-completion`, so ebuilds here inherit
+- **Evidence, not assertion.** `<dev-libs/reproc-14.2.5` exists because 14.2.5
+  broke Spicy (see reproc below), not because a bundled copy was older. Patch
+  naming came from counting the live tree: 13,876 patches, 86.8% versioned.
+- **Mechanism, not intention.** `src_prepare` deletes every vendored tree not on
+  an explicit allowlist, as zeek's `keep_bundled` does under `auxil/` and
+  `3rdparty/`, and fails the build on anything new or stale (UNBUNDLING.md
+  §5.2).
+- **Diagnose, don't dismiss.** pkgcheck findings are traced to a cause.
+  `UnusedInherits: bash-completion-r1` was real: that eclass is now a shim whose
+  entire body is `inherit shell-completion`, so ebuilds here inherit
   `shell-completion` directly.
 - **Verify, don't reason.** Build tests run under real `FEATURES="sandbox
-  network-sandbox"` — an unsandboxed `ebuild` run once passed llama-cpp that
-  `emerge` then failed on a build-time npm/HuggingFace fetch. An edited patch
-  is re-dry-run against the pinned tarball, however cosmetic the edit.
-- **Write it where it's enforced.** UNBUNDLING.md exists because the same
-  calls were re-litigated at every bump; the exceptions themselves live as
-  `keep_bundled` entries in the ebuild, not in a document that can drift away
-  from the build.
-- **Terse artifacts.** Subject-only commits, docs that link upstream rules
-  instead of restating them, and ebuild comments carrying only what the code
-  cannot say for itself — a *why* or a gotcha, in as few words as it takes.
-  Each sits against the line responsible rather than in a separate document
-  nobody opens.
-- **Correct over conventional.** CAF is packaged as the fork zeek actually
-  uses, pinned, rather than bundled or force-fit onto upstream CAF; the
-  copyright header matches the live `header.txt` rather than `skel.ebuild`.
+  network-sandbox"`: an unsandboxed `ebuild` run once passed llama-cpp that
+  `emerge` failed on a build-time npm/HuggingFace fetch. Edited patches are
+  re-dry-run against the pinned tarball, however cosmetic the edit.
+- **Write it where it's enforced.** Exceptions are `keep_bundled` entries in the
+  ebuild, not a document that can drift from the build (UNBUNDLING.md §8).
+- **Terse artifacts.** Subject-only commits, docs linking upstream rules instead
+  of restating them, and ebuild comments carrying only what the code cannot say
+  for itself, next to the line responsible rather than in a document nobody
+  opens.
+- **Precedent before patches.** A quirk of Gentoo's layout gets the fix ::gentoo
+  already uses. Patching upstream is the last resort, and remaining gaps are
+  reported upstream, not carried here.
+- **Unused blobs go.** A prebuilt binary that cannot be rebuilt from source is
+  removed when nothing needs it: vale drops its Typst reader rather than ship
+  the prebuilt `typst.wasm`.
+- **Correct over conventional.** CAF is packaged as the fork zeek actually uses,
+  pinned (see zeek-caf below).
 
 ## Conventions
 
 | | |
 | --- | --- |
-| Copyright header | Exact copy of the live `header.txt` — `# Copyright <current year> Gentoo Authors`, not `skel.ebuild`'s `1999-YYYY` range. |
-| Comments | Ultra-terse, and only two kinds. A *why*: the reasoning behind a constraint a reader could not infer (a pin, a CVE ID, an upstream issue gating a workaround, an automagic dependency being gated). A *gotcha*: behavior that neither upstream's documentation nor the resulting failure would tell you, such as a cmake variable that is silently a no-op. Never a restatement of what the line does, and never the obvious. The vendor-tarball recipes are instructional rather than either. Write comments as ordinary sentences, not fragments strung together with semicolons. |
-| `LICENSE` | Every open licence that covers an installed file, including vendored code, bundled assets and embedded data. Group the tokens under short labels by where they come from, and be able to point at a file for each one. Parts that grant no open licence are left out, and the ebuild does not comment on them. |
-| `SLOT` | Literal: `SLOT="0/0.18.5"`, never `0/$(ver_cut 1-3)`. Package-manager metadata is written out, not computed. |
-| Version bounds | Only from a demonstrated failure or a documented upstream minimum; the bound *is* the record of that evidence. Never derived from whatever version upstream vendors. |
-| Patches | `${P}-description.patch`, the version being the one the patch was written against. On a bump, keep the old name unless the patch was actually regenerated. |
-| Keywords | `~amd64` by default; `KEYWORDS=""` for live and pinned-commit VCS ebuilds, which is also how they avoid `VisibleVcsPkg`. |
-| Snapshots | Real PVs — `_p<YYYYMMDD>` at a pinned commit, `_pre<n>` for upstream build numbers. Not `-9999`. |
-| `metadata.xml` | vklimovs as sole maintainer, and an `<upstream><remote-id>` on everything with an upstream release axis (all but `acct-*` and `sec-keys/openpgp-keys-elastic`) — that is what `check_versions.py` walks. |
-| Build-time network | Never. Disable the feature first (`-DLLAMA_BUILD_UI=OFF`) and reach for a vendor tarball only if it is load-bearing. |
-| Line length | 80 columns in ebuilds, support files, docs and commit messages (subjects within 72). A URL token that cannot be split is the one exception. |
+| Copyright header | Exact copy of the live `header.txt` (`# Copyright <current year> Gentoo Authors`), not `skel.ebuild`'s `1999-YYYY`. |
+| Comments | Ultra-terse, two kinds only. A *why*: the reasoning behind a constraint a reader could not infer (a pin, a CVE ID, an upstream issue gating a workaround, a gated automagic dependency). A *gotcha*: behavior neither upstream's docs nor the failure would reveal, like a cmake variable that is silently a no-op. Never a restatement of what the line does, never the obvious. Vendor-tarball recipes are instructional, neither kind. Ordinary sentences, not fragments joined by semicolons. |
+| `LICENSE` | Every open licence covering an installed file (vendored code, bundled assets, embedded data), grouped under short labels by origin, each traceable to a file. Parts granting no open licence are omitted without comment. |
+| `SLOT` | Literal (`SLOT="0/0.18.5"`, never `0/$(ver_cut 1-3)`): package-manager metadata is written out, not computed. |
+| Version bounds | Verified requirements only, as UNBUNDLING.md §5.3 defines them. |
+| Patches | `${P}-description.patch`, with the version the patch was written against. A bump keeps the old name unless the patch was actually regenerated. |
+| Keywords | `~amd64` by default. `KEYWORDS=""` for live and pinned-commit VCS ebuilds, which also avoids `VisibleVcsPkg`. |
+| Snapshots | Real PVs: `_p<YYYYMMDD>` at a pinned commit, `_pre<n>` for upstream build numbers, never `-9999`. A newer same-day commit replaces the pin under the same PV, without a time suffix. |
+| Admin state | Ebuilds don't guard against admin choices, like an eselected PHP or a leftover old slot. Those are fixed on the host. |
+| `metadata.xml` | vklimovs as sole maintainer, plus `<upstream><remote-id>` wherever there is an upstream release axis (all but `acct-*` and `sec-keys/openpgp-keys-elastic`). |
+| Build-time network | Never. Disable the feature first (`-DLLAMA_BUILD_UI=OFF`), and use a vendor tarball only if it is load-bearing. |
+| Line length | 80 columns in ebuilds, support files, docs and commit messages (subjects within 72), except an unsplittable URL. |
 
 ### Vendor tarballs
 
-Source material upstream doesn't ship in a release tarball comes from this
-overlay's own GitHub releases, one sidecar per version: Go module trees for
-the `go-module` eclass (zrepl, filebeat), composer trees (composer, librenms,
-phpldapadmin), and zeek's unbundling patch series.
+Source material upstream's release tarball lacks comes from this overlay's
+GitHub releases, one sidecar per version: Go module trees for the `go-module`
+eclass (zrepl, filebeat), composer trees (composer, librenms, phpldapadmin), and
+zeek's unbundling patch series.
 
 ```
 https://github.com/vklimovs/portage-overlay/releases/download/${P}-vendor.tar.xz/${P}-vendor.tar.xz
 ```
 
-The commands that produced each tarball sit in a comment block above
-`SRC_URI`; `scripts/upload_vendor_tarballs.sh` finds them by the header line
-ending in `generate the vendor tarball:`, re-runs them in a throwaway
-directory, and uploads the result.
+Each tarball's commands sit in a comment block above `SRC_URI`, under a header
+line ending in `generate the vendor tarball:`, by which
+`scripts/upload_vendor_tarballs.sh` finds them, re-runs them in a throwaway
+directory and uploads the result. Upload before pushing the ebuild and confirm
+with `--published`, since a pushed ebuild with a missing asset cannot be
+fetched.
 
 ## Working on it
 
-The full pass below is the ideal, not a gate every change has to clear — a
-typo fix does not need a build test. Take the steps a given change earns, and
-know which ones you skipped.
+The full pass below is the ideal, not a gate every change must clear: a typo fix
+needs no build test. Take the steps a change earns, and know which you skipped.
 
 ```sh
 ebuild <pkg>.ebuild manifest       # refresh distfile digests
@@ -134,119 +130,110 @@ pkgcheck scan --commits            # after committing, before pushing
 pkgdev commit -s && pkgdev push --pull
 ```
 
-`eoldnew`, `qa-cmp`, and `qa-vdb` come from `app-portage/iwdevtools`. They
-read the VDB and compare built images, so they belong wherever the merge
-itself runs rather than alongside the repo checkout. Regenerating the
-composer and librenms vendor tarballs needs a PHP toolchain on hand.
+`eoldnew`, `qa-cmp` and `qa-vdb` (`app-portage/iwdevtools`) read the VDB and
+compare built images, so they run where the merge runs, not beside the checkout.
+Regenerating the composer and librenms vendor tarballs needs a PHP toolchain.
 
-Full merges and runtime checks happen in the `gentoo-jail` sandbox, whose
-README covers the mechanics. Its seccomp policy kills a process that makes an
-unlisted syscall, and the only trace is an `audit: type=1326 ... syscall=N`
-line in the host's `dmesg`, which needs root there. A service that dies in
-the jail without a message is checked there first.
+Full merges and runtime checks happen in the `gentoo-jail` sandbox, whose README
+covers the mechanics. Its seccomp policy kills any process making an unlisted
+syscall, so when a service dies silently there, first check the host's `dmesg`
+(root needed) for the only trace, an `audit: type=1326 ... syscall=N` line.
 
-`metadata/pkgcheck.conf` turns on URL checks (`net`, `timeout = 30`) and the
-two disables explained above, so `pkgcheck scan` needs no flags. It exits 0
-whether or not it finds anything; use `--exit ERROR` to make findings fail a
-script. Exclude `DeadUrl` from any such gate — with `net` on, results depend
-on remote hosts answering, and scanning a long `CRATES` list reliably
-provokes read timeouts from a throttling mirror.
+`metadata/pkgcheck.conf` enables URL checks (`net`, `timeout = 30`) and the two
+disables above, so `pkgcheck scan` needs no flags. It exits 0 regardless: gate
+scripts on `--exit ERROR` without `DeadUrl`, since with `net` on results depend
+on remote hosts answering, and a long `CRATES` list reliably draws read timeouts
+from a throttling mirror.
 
 ## Package notes
 
-- **zeek** — most of the small C and C++ library packages in this overlay
-  exist only as unbundling targets for it, and are maintained rather than
-  warehoused; UNBUNDLING.md's appendix says which tree each one replaces.
-  Two zeek lines are kept, both LTS: the current 9.0.x and the outgoing 8.0.x,
-  which upstream maintains for one further feature release after a new LTS
-  ships. Feature lines (x.1, x.2) lose support the moment the next line
-  appears, so they are not carried. The unbundle series is regenerated in a
-  scratch clone of upstream
-  (`zeek-<ver>-pristine` tag, `unbundle-<ver>` branch) and shipped inside the
-  vendor tarball — recipe in the ebuild header.
-- **zeek-caf is not caf.** `dev-libs/zeek-caf` is zeek's own CAF fork at
-  0.18.5, pinned to the commit Broker expects; `dev-libs/caf` is upstream CAF
-  1.2.0. Same SONAME line, same install paths, so zeek-caf carries
+- **zeek** — most small C and C++ library packages here exist only as its
+  unbundling targets, maintained rather than warehoused (UNBUNDLING.md's
+  appendix maps each to the tree it replaces). Feature lines (x.1, x.2) lose
+  support the moment the next appears, so only the two LTS lines are carried:
+  the current 9.0.x, and the outgoing 8.0.x, which upstream maintains for one
+  more feature release after a new LTS. `git replay` moves the branch it
+  replays, so when rebasing the unbundle series (UNBUNDLING.md §5.1), copy
+  `unbundle-<old>` to `unbundle-<new>` and replay the copy. The WebSocket btests
+  need `dev-python/websockets`, which the test dependencies omit, and are
+  silently skipped without it.
+- **zeek-caf is not caf.** `dev-libs/zeek-caf` is zeek's own CAF fork at 0.18.5,
+  pinned to the commit Broker expects. `dev-libs/caf` is upstream CAF 1.2.0.
+  They share a SONAME line and install paths, so zeek-caf carries
   `RDEPEND="!dev-libs/caf"` and the two cannot coexist. Not consolidation
-  candidates. Each zeek line pins a different CAF commit, so there is one
-  zeek-caf version per line and each zeek ebuild depends on its own with `~`.
+  candidates. Each zeek line pins a different CAF commit, hence one zeek-caf
+  version per line, each zeek ebuild depending on its own with `~`.
 - **reproc** — `>=dev-libs/reproc-14.2.5` is masked: that release made
-  `reproc::event::source::process` by-value and broke zeek's Spicy, which
-  pins `<14.2.5`.
+  `reproc::event::source::process` by-value and broke zeek's Spicy, which pins
+  `<14.2.5`.
 - **librenms** — the prebuilt composer vendor tarball is a decision, not
-  laziness. ~125 production packages (Laravel 12, ~32 Symfony 7 components,
+  laziness: ~125 production packages (Laravel 12, ~32 Symfony 7 components,
   against the three Symfony 3.4 components ::gentoo ships), and upstream is
-  composer-coupled: `LibreNMS/Validations/Dependencies.php` shells out to
-  `composer install --dry-run` and reports drift as a failure, and Laravel
-  auto-discovery reads `vendor/composer/installed.json`. Debian has no
-  package; the one Fedora COPR effort bundles the same prebuilt vendor dir.
-  Code stays at `/opt/librenms` because upstream hard-codes that path in its
-  cron, systemd, and logrotate files; writable state moves to
-  `/var/{lib,cache,log}/librenms` and `/etc/librenms`, bridged by relative
-  in-tree symlinks.
+  composer-coupled. `LibreNMS/Validations/Dependencies.php` runs `composer
+  install --dry-run` and reports drift as failure, and Laravel auto-discovery
+  reads `vendor/composer/installed.json`. Debian has no package, and the one
+  Fedora COPR bundles the same prebuilt vendor dir. Code stays at
+  `/opt/librenms` because upstream hard-codes that path in its cron, systemd and
+  logrotate files. Writable state moves to `/var/{lib,cache,log}/librenms` and
+  `/etc/librenms` via relative in-tree symlinks.
 - **Elastic stack** — `elasticsearch`, `kibana-bin` and `filebeat` move in
   lockstep, since Kibana requires the matching Elasticsearch. ::gentoo
-  last-rited kibana-bin and its accounts (removal 2026-11-06). The `-atom`
-  lines in `profiles/package.mask` lift that mask for this overlay's copies
-  and go once ::gentoo drops them. pkgcheck reports them as
-  `UnmatchedProfilePackageUnmask` because it checks only the overlay's own
-  profile stack, while Portage stacks a repo's `-atom` against its masters'
-  masks. Kibana's launcher exits unless `process.version` equals the
-  `engines.node` of its `package.json` exactly, a version ::gentoo often
-  lacks. Every launcher script exports the bypass upstream provides,
-  `UNSAFE_DISABLE_NODE_VERSION_VALIDATION`, so the `~net-libs/nodejs` pin
-  tracks what ::gentoo carries. Elasticsearch bundles Intel MKL, so it needs
-  `ISSL` accepted alongside `Elastic-2.0`. `/etc/elasticsearch` is
-  root:elasticsearch 2750 with 0660 files, and the root-run keystore step
-  relies on that setgid bit to leave a keystore the service can read.
-  `emerge --config` runs upstream's security auto-configuration. The
-  `LICENSE` lists are derived, not copied: every `node_modules/*/package.json`
-  plus www-client/chromium's set for the bundled headless_shell (kibana), the
-  licence files inside every jar and what each native binary links in
-  (elasticsearch, whose NOTICE.txt misses some), and `go version -m` on
-  the built binary mapped to the vendored licence files (filebeat). Filebeat's
-  test phase skips the udp input, whose `TestInput` fails about one run
-  in ten, and the journald input, whose tests need journalctl.
+  last-rited kibana-bin and its accounts (removal 2026-11-06). The `-atom` lines
+  in `profiles/package.mask` lift that mask for the copies here and go once
+  ::gentoo drops them. pkgcheck flags them as `UnmatchedProfilePackageUnmask`
+  because it checks only this overlay's profile stack, while Portage stacks a
+  repo's `-atom` against its masters' masks. Kibana's launcher exits unless
+  `process.version` exactly matches `engines.node` in its `package.json`, a
+  version ::gentoo often lacks. Every launcher script exports upstream's bypass,
+  `UNSAFE_DISABLE_NODE_VERSION_VALIDATION`, so the `~net-libs/nodejs` pin tracks
+  what ::gentoo carries. Elasticsearch bundles Intel MKL, so it needs `ISSL`
+  accepted alongside `Elastic-2.0`. `/etc/elasticsearch` is root:elasticsearch
+  2750 with 0660 files, and the root-run keystore step relies on the setgid bit
+  to leave a keystore the service can read. `emerge --config` runs upstream's
+  security auto-configuration for TLS. The elastic user's password is set after
+  the first start with `elasticsearch-reset-password`, so it never reaches
+  Portage's logs. `LICENSE` lists are derived, not copied: kibana's from every
+  `node_modules/*/package.json` plus www-client/chromium's set for the bundled
+  headless_shell, elasticsearch's from the licence files in every jar and what
+  each native binary links in (its NOTICE.txt misses some), filebeat's from `go
+  version -m` on the built binary mapped to the vendored licence files.
+  Filebeat's tests skip the udp input, whose `TestInput` fails about one run in
+  ten, and the journald input, whose tests need journalctl.
 - **nsjail** — built against `dev-libs/kafel` (packaged here) instead of its
   bundled copy.
-- **llama-cpp** — `-DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF`: the
-  first skips the web UI's npm build, the second the HuggingFace download of
-  prebuilt assets that silently replaces it, so llama-server ships without
-  the UI rather than fetching at build time. Its four
-  `UncheckableDep` results are a pkgcore limit, not a defect: `ROCM_USEDEP`
-  expands to 21 conditional `amdgpu_targets_*(-)?` deps and pkgcheck bails on
-  any transitive-USE atom past 16, gated on its own
+- **llama-cpp** — `-DLLAMA_BUILD_UI=OFF` skips the web UI's npm build and
+  `-DLLAMA_USE_PREBUILT_UI=OFF` the HuggingFace download of prebuilt assets that
+  silently replaces it, so llama-server ships without the UI instead of fetching
+  at build time. Its four `UncheckableDep` results are a pkgcore limit, not a
+  defect: `ROCM_USEDEP` expands to 21 conditional `amdgpu_targets_*(-)?` deps,
+  and pkgcheck bails on transitive-USE atoms past 16, gated on its own
   `_TRANSITIVE_USE_ATOM_BUG_IS_FIXED`. The atom is rocm.eclass's documented
-  form; this clears upstream or not at all.
+  form, so this clears upstream or not at all.
 
 ## Scripts
 
 ### `scripts/check_versions.py`
 
-Lists every version the overlay carries and compares them against the latest
-upstream release from each `metadata.xml`'s `<remote-id>`. A package counts as
-current when any carried version has caught up, so an older line kept beside
-the newest does not read as outdated. Versions masked in
-`profiles/package.mask` are marked as masked.
-
-Only GitHub, PyPI, and Codeberg are probed. Packages with no remote-id are
-skipped. Snapshot ebuilds are handled by diffing their pinned commit against
-upstream HEAD instead of comparing versions.
+Lists every carried version and compares it with the latest upstream release
+from each `metadata.xml`'s `<remote-id>`. A package counts as current when any
+carried version has caught up, so an older line kept beside the newest does not
+read as outdated. Versions masked in `profiles/package.mask` are marked as
+masked. Only GitHub, PyPI and Codeberg are probed, packages without a remote-id
+are skipped, and snapshot ebuilds diff their pinned commit against upstream HEAD
+instead of comparing versions.
 
 ```sh
 python scripts/check_versions.py
 python scripts/check_versions.py --no-pass   # skip pass(1) token lookup
 ```
 
-The GitHub token comes from `$GITHUB_TOKEN`, then
-`pass show Github/portage-overlay-releases`, otherwise unauthenticated
-requests (60 req/hr).
+The GitHub token comes from `$GITHUB_TOKEN`, then `pass show
+Github/portage-overlay-releases`, else requests are unauthenticated (60 req/hr).
 
 ### `scripts/upload_vendor_tarballs.sh`
 
-Rebuilds vendor tarballs from the recipes embedded in the ebuilds and uploads
-them to GitHub releases. An upload is checked against the Manifest first and
-refused on a mismatch.
+Builds and uploads the vendor tarballs described above, refusing any that
+mismatch the Manifest.
 
 ```sh
 scripts/upload_vendor_tarballs.sh                # all packages
@@ -259,9 +246,8 @@ scripts/upload_vendor_tarballs.sh --from DIR     # upload builds made elsewhere
 scripts/upload_vendor_tarballs.sh --yes          # skip the recipe confirmation
 ```
 
-The token comes from `--token`, then `$GITHUB_TOKEN`, then
-`pass show Github/portage-overlay-releases`, which `--no-pass` skips. Only
-uploading needs one: `--dry-run`, `--verify` and `--published` do not.
+The token comes from `--token`, then both sources above (`--no-pass` skips
+pass). Only uploading needs one.
 
 ## Maintainer
 
