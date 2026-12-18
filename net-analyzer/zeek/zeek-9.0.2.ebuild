@@ -75,6 +75,7 @@ RDEPEND="
 		dev-libs/libutf8proc:=
 		>=dev-libs/utfcpp-4
 	)
+	systemd? ( acct-user/zeek )
 	tcmalloc? ( dev-util/google-perftools:= )
 	zeek-client? ( ${PYTHON_DEPS}
 		$(python_gen_cond_dep '
@@ -355,8 +356,8 @@ src_install() {
 		/var/spool/"${PN}"/{tmp,brokerstore,extract_files}
 	use zkg && keepdir /var/lib/zkg
 
-	# Upstream installs the spool dir world-writable (0777); tighten it.
-	fperms 0755 /var/spool/"${PN}"
+	# Upstream makes the spool 0777. Root's zeekctl sources a script in it.
+	fperms 0750 /var/log/"${PN}" /var/spool/"${PN}"
 
 	# Relocate editable config out of /usr/share so reinstalls don't clobber it.
 	mv "${ED}"/usr/share/zeek/site "${ED}"/etc/zeek/ || die

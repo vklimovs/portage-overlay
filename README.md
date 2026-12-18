@@ -156,7 +156,11 @@ from a throttling mirror.
   replays, so when rebasing the unbundle series (UNBUNDLING.md §5.1), copy
   `unbundle-<old>` to `unbundle-<new>` and replay the copy. The WebSocket btests
   need `dev-python/websockets`, which the test dependencies omit, and are
-  silently skipped without it.
+  silently skipped without it. On 9.0.x, upstream's systemd generator runs Zeek
+  as `zeek`, so USE=systemd pulls in `acct-user/zeek`. The generator keeps its
+  own tree under `/usr/var`, which leaves `/var/log/zeek` and `/var/spool/zeek`
+  to root's zeekctl. Portage keeps the owner and mode of a directory that
+  already exists, so an upgraded host keeps its old modes.
 - **zeek-caf is not caf.** `dev-libs/zeek-caf` is zeek's own CAF fork at 0.18.5,
   pinned to the commit Broker expects. `dev-libs/caf` is upstream CAF 1.2.0.
   They share a SONAME line and install paths, so zeek-caf carries
