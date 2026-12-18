@@ -160,7 +160,10 @@ from a throttling mirror.
   as `zeek`, so USE=systemd pulls in `acct-user/zeek`. The generator keeps its
   own tree under `/usr/var`, which leaves `/var/log/zeek` and `/var/spool/zeek`
   to root's zeekctl. Portage keeps the owner and mode of a directory that
-  already exists, so an upgraded host keeps its old modes.
+  already exists, so an upgraded host keeps its old modes. Broker, and with it
+  `dev-libs/zeek-caf`, is built unconditionally through 9.0.x. Upstream plans,
+  in 9.0.0's NEWS, to make it a build-time opt-in during the 9.x cycle, so 10.0
+  should be the first LTS line that can drop it.
 - **zeek-caf is not caf.** `dev-libs/zeek-caf` is zeek's own CAF fork at 0.18.5,
   pinned to the commit Broker expects. `dev-libs/caf` is upstream CAF 1.2.0.
   They share a SONAME line and install paths, so zeek-caf carries
