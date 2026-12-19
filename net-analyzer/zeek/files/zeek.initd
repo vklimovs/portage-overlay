@@ -1,5 +1,7 @@
 #!/sbin/openrc-run
-# Single-machine multiprocess Zeek; define the topology in /etc/zeek/node.cfg.
+# Copyright 2026 Gentoo Authors
+# Distributed under the terms of the GNU General Public License v2
+# zeekctl deploys the cluster that /etc/zeek/node.cfg defines.
 
 description="Zeek Network Security Monitor (zeekctl-managed)"
 
@@ -8,18 +10,27 @@ depend() {
 	after firewall
 }
 
+# Like upstream's systemd units, run as zeek. Those give CAP_NET_RAW to workers
+# alone, but zeekctl starts every node, so each holds it here. Only the ambient
+# set keeps it across the execs down to a node. Unlike util-linux's setpriv,
+# capsh needs no USE flag.
+zeekctl_as_zeek() {
+	/sbin/capsh --inh=cap_net_raw --user=zeek --addamb=cap_net_raw \
+		--shell=/usr/bin/zeekctl -- "$@"
+}
+
 start() {
 	ebegin "Deploying Zeek cluster"
-	/usr/bin/zeekctl deploy
+	zeekctl_as_zeek deploy
 	eend $? "zeekctl deploy failed"
 }
 
 stop() {
 	ebegin "Stopping Zeek cluster"
-	/usr/bin/zeekctl stop
+	zeekctl_as_zeek stop
 	eend $? "zeekctl stop failed"
 }
 
 status() {
-	/usr/bin/zeekctl status
+	zeekctl_as_zeek status
 }

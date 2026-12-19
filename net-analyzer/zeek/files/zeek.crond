@@ -1,2 +1,4 @@
 # Restart crashed nodes and expire old logs/crash dirs (see LogExpireInterval).
-*/5 * * * * root /usr/bin/zeekctl cron
+# Run as the zeek service runs zeekctl, since a restarted worker needs
+# CAP_NET_RAW.
+*/5 * * * * root /sbin/capsh --inh=cap_net_raw --user=zeek --addamb=cap_net_raw --shell=/usr/bin/zeekctl -- cron

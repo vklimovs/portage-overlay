@@ -94,7 +94,7 @@ reference implementation.
 | Admin state | Ebuilds don't guard against admin choices, like an eselected PHP or a leftover old slot. Those are fixed on the host. |
 | `metadata.xml` | vklimovs as sole maintainer, plus `<upstream><remote-id>` wherever there is an upstream release axis (all but `acct-*` and `sec-keys/openpgp-keys-elastic`). |
 | Build-time network | Never. Disable the feature first (`-DLLAMA_BUILD_UI=OFF`), and use a vendor tarball only if it is load-bearing. |
-| Line length | 80 columns in ebuilds, support files, docs and commit messages (subjects within 72), except an unsplittable URL. |
+| Line length | 80 columns in ebuilds, support files, docs and commit messages (subjects within 72), except an unsplittable URL or crontab entry. |
 
 ### Vendor tarballs
 
@@ -156,11 +156,9 @@ from a throttling mirror.
   replays, so when rebasing the unbundle series (UNBUNDLING.md §5.1), copy
   `unbundle-<old>` to `unbundle-<new>` and replay the copy. The WebSocket btests
   need `dev-python/websockets`, which the test dependencies omit, and are
-  silently skipped without it. On 9.0.x, upstream's systemd generator runs Zeek
-  as `zeek`, so USE=systemd pulls in `acct-user/zeek`. The generator keeps its
-  own tree under `/usr/var`, which leaves `/var/log/zeek` and `/var/spool/zeek`
-  to root's zeekctl. Portage keeps the owner and mode of a directory that
-  already exists, so an upgraded host keeps its old modes. Broker, and with it
+  silently skipped without it. Zeek runs as `zeek`, which the OpenRC service and
+  the cron job reach through `capsh`. On 9.0.x, upstream's systemd generator
+  writes its logs and spool under `/usr/var`, not `/var`. Broker, and with it
   `dev-libs/zeek-caf`, is built unconditionally through 9.0.x. Upstream plans,
   in 9.0.0's NEWS, to make it a build-time opt-in during the 9.x cycle, so 10.0
   should be the first LTS line that can drop it.
