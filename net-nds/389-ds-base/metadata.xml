@@ -6,10 +6,10 @@
 		<name>Vjaceslavs Klimovs</name>
 	</maintainer>
 	<use>
-		<flag name="accountpolicy">Enable account policy plugin - automatically lock
-			an account after a certain amount of time has elapsed</flag>
-		<flag name="bitwise">Enable bitwise plugin - supported data in raw/bitwise
-			format</flag>
+		<flag name="accountpolicy">Enable account policy plugin - automatically
+			lock an account after a certain amount of time has elapsed</flag>
+		<flag name="bitwise">Enable bitwise plugin - supported data in
+			raw/bitwise format</flag>
 		<flag name="dna">Enable dna (distributed numeric assignment) plugin - to
 			automatically assign unique uid numbers to new user entries as they
 			are created</flag>
@@ -17,9 +17,10 @@
 			fast system services used in ldap</flag>
 		<flag name="autobind">Enable auto bind over unix domain socket (LDAPI)
 			support</flag>
-		<flag name="auto-dn-suffix">Enable auto bind with auto dn suffix over unix
-			domain socket (LDAPI) support</flag>
-		<flag name="ldapi">Enable LDAP over unix domain socket (LDAPI) support</flag>
+		<flag name="auto-dn-suffix">Enable auto bind with auto dn suffix over
+			unix domain socket (LDAPI) support</flag>
+		<flag name="ldapi">Enable LDAP over unix domain socket (LDAPI)
+			support</flag>
 	</use>
 	<upstream>
 		<bugs-to>https://github.com/389ds/389-ds-base/issues</bugs-to>

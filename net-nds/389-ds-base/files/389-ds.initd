@@ -1,0 +1,76 @@
+#!/sbin/openrc-run
+# Copyright 2026 Gentoo Authors
+# Distributed under the terms of the GNU General Public License v2
+
+depend() {
+	need net
+	use dns logger
+	provide dirsrv ldap
+}
+
+instances() {
+	for i in /etc/dirsrv/slapd-*; do
+		[ -d "${i}" ] && [ "${i%.removed}" = "${i}" ] && echo "${i##*/}"
+	done
+}
+
+running() {
+	[ -s "$1" ] && start-stop-daemon --stop --test --quiet \
+		--exec /usr/sbin/ns-slapd --pidfile "$1" >/dev/null 2>&1
+}
+
+stop_instance() {
+	# Without a pid file, start-stop-daemon would match any instance.
+	# Like upstream's script, never kill ns-slapd while it flushes.
+	[ ! -s "/run/dirsrv/$1.pid" ] || start-stop-daemon --stop --retry TERM/600 \
+		--pidfile "/run/dirsrv/$1.pid" --exec /usr/sbin/ns-slapd
+}
+
+# Like upstream's script, apply what these files set to this instance alone.
+start_instance() (
+	p="/run/dirsrv/$1"
+	for f in /etc/default/dirsrv "/etc/default/dirsrv-${1#slapd-}"; do
+		[ ! -f "${f}" ] || . "${f}"
+	done
+
+	checkpath -d -m 0770 -o dirsrv:dirsrv /run/dirsrv "/run/lock/dirsrv/$1"
+	# dscreate leaves a new instance running outside the service.
+	stop_instance "$1" || exit
+	rm -f "${p}.pid" "${p}.startpid"
+	start-stop-daemon --start --pidfile "${p}.pid" \
+		--exec /usr/sbin/ns-slapd -- -D "/etc/dirsrv/$1" \
+		-i "${p}.pid" -w "${p}.startpid" || exit
+
+	# ns-slapd writes the start pid file once it runs, and the pid file once
+	# it answers clients.
+	n=${STARTPID_TIME:-10}
+	until [ -s "${p}.startpid" ]; do
+		[ $((n -= 1)) -ge 0 ] || exit 1
+		sleep 1
+	done
+	n=${PID_TIME:-600}
+	until running "${p}.pid"; do
+		running "${p}.startpid" && [ $((n -= 1)) -ge 0 ] || exit 1
+		sleep 1
+	done
+)
+
+start() {
+	set -- $(instances)
+	[ $# -gt 0 ] || { eerror "No instance in /etc/dirsrv"; return 1; }
+	for i; do
+		ebegin "Starting 389 Directory Server ${i}"
+		start_instance "${i}"
+		eend $? || { stop; return 1; }
+	done
+}
+
+stop() {
+	local rc=0
+	for i in $(instances); do
+		ebegin "Stopping 389 Directory Server ${i}"
+		stop_instance "${i}"
+		eend $? || rc=1
+	done
+	return ${rc}
+}

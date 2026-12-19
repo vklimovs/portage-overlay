@@ -1,6 +1,6 @@
-Use gcc -E to preprocess db.h before grepping for version macros; plain
-grep fails on hardened systems where the macros are not defined literally
-at the top level of db.h.
+Use gcc -E to preprocess db.h before grepping for version macros. Gentoo's
+multilib db.h only includes the real header, so plain grep finds none.
+::gentoo carries the same fix as 389-ds-base-db-gentoo.patch.
 
 Refreshed for 3.2.0: the grep lines are now inside the else-branch of the
 new --with-libbdb-ro conditional introduced upstream.

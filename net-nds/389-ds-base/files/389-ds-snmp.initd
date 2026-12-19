@@ -1,38 +1,16 @@
 #!/sbin/openrc-run
-# Copyright 1999-2026 Gentoo Authors
+# Copyright 2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
-# shellcheck shell=sh
 
-PIDFILE="/run/ldap-agent.pid"
-CONFIGFILE="/etc/dirsrv/config/ldap-agent.conf"
-
-# instance support in progress
+command=/usr/sbin/ldap-agent
+command_args=/etc/dirsrv/config/ldap-agent.conf
+pidfile=/run/dirsrv/ldap-agent.pid
 
 depend() {
 	need net
 	use logger snmpd
 }
 
-start() {
-	ebegin "Starting 389 Directory Server ldap-snmp agent"
-	start-stop-daemon --start --quiet -b \
-		--pidfile "${PIDFILE}" --exec /usr/sbin/ldap-agent -- "${CONFIGFILE}"
-	rc="${?}"
-	eend "${rc}"
-	if [ "${rc}" != "0" ]; then
-		set -- /etc/dirsrv/slapd-*
-		if [ -e "${1}" ]; then
-			ewarn "Please make sure that ${CONFIGFILE} contains at least"
-			ewarn "one of the following entries:"
-			for entry in "$@"; do
-				ewarn "server $(basename "${entry}")"
-			done
-		fi
-	fi
-}
-
-stop() {
-	ebegin "Stopping 389 Directory Server ldap-snmp agent"
-	start-stop-daemon --stop --quiet --pidfile "${PIDFILE}"
-	eend "${?}"
+start_pre() {
+	checkpath -d -m 0770 -o dirsrv:dirsrv /run/dirsrv
 }

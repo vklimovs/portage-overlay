@@ -16,7 +16,7 @@ CRATES="
 	bumpalo@3.20.2
 	byteorder@1.5.0
 	cbindgen@0.29.4
-	cc@1.11.3
+	cc@1.13.0
 	cfg-if@1.0.4
 	clap@4.6.4
 	clap_builder@4.6.2
@@ -30,7 +30,7 @@ CRATES="
 	errno@0.3.14
 	fastrand@2.3.0
 	fernet@0.2.2
-	find-msvc-tools@0.1.15
+	find-msvc-tools@0.1.17
 	foldhash@0.1.5
 	foldhash@0.2.0
 	foreign-types-shared@0.1.1
@@ -133,7 +133,7 @@ SRC_URI="
 "
 S="${WORKDIR}/${PN}-${P}"
 
-# 389-ds-base itself; svrcore is MPL-2.0, acctpolicy and posix-winsync GPL-2
+# 389-ds-base itself (svrcore MPL-2.0, acctpolicy and posix-winsync GPL-2)
 LICENSE="GPL-3+ GPL-2 MPL-2.0"
 # Third-party code copied into the tree
 LICENSE+=" BSD BSD-4 HPND MIT OPENLDAP RSA || ( MPL-1.1 GPL-2+ LGPL-2.1+ )"
@@ -142,9 +142,12 @@ LICENSE+=" Apache-2.0 MIT MPL-2.0 Unicode-3.0 ZLIB"
 
 SLOT="0"
 KEYWORDS="~amd64 ~arm64"
-IUSE="+accountpolicy +autobind auto-dn-suffix +bitwise debug +dna doc +ldapi +pam-passthru selinux systemd"
+IUSE="+accountpolicy +autobind auto-dn-suffix +bitwise debug +dna doc +ldapi
+	+pam-passthru selinux systemd"
 
-REQUIRED_USE="${PYTHON_REQUIRED_USE}"
+REQUIRED_USE="${PYTHON_REQUIRED_USE}
+	autobind? ( ldapi )
+	auto-dn-suffix? ( autobind )"
 
 # lib389 tests (which is most of the suite) can't find their own modules.
 RESTRICT="test"
@@ -176,17 +179,25 @@ DEPEND="
 	systemd? ( >=sys-apps/systemd-244 )
 "
 
+# argparse-manpage imports lib389's CLIs, so it needs their modules too.
 BDEPEND=">=dev-build/autoconf-2.69-r5
 	virtual/pkgconfig
 	${PYTHON_DEPS}
 	$(python_gen_cond_dep '
+		dev-python/argcomplete[${PYTHON_USEDEP}]
 		dev-python/argparse-manpage[${PYTHON_USEDEP}]
+		dev-python/cryptography[${PYTHON_USEDEP}]
+		dev-python/distro[${PYTHON_USEDEP}]
+		dev-python/psutil[${PYTHON_USEDEP}]
+		dev-python/pyasn1[${PYTHON_USEDEP}]
+		dev-python/pyasn1-modules[${PYTHON_USEDEP}]
+		dev-python/python-ldap[sasl,${PYTHON_USEDEP}]
 	')
 	doc? ( app-text/doxygen )
 	test? ( dev-util/cmocka )
 "
 
-# perl dependencies are for logconv.pl
+# perl dependencies are for logconv.pl, the magic module for logconv.py
 RDEPEND="${DEPEND}
 	acct-user/dirsrv
 	${PYTHON_DEPS}
@@ -197,8 +208,11 @@ RDEPEND="${DEPEND}
 		dev-python/psutil[${PYTHON_USEDEP}]
 		dev-python/pyasn1[${PYTHON_USEDEP}]
 		dev-python/pyasn1-modules[${PYTHON_USEDEP}]
-		dev-python/python-dateutil[${PYTHON_USEDEP}]
 		dev-python/python-ldap[sasl,${PYTHON_USEDEP}]
+		|| (
+			dev-python/python-magic[${PYTHON_USEDEP}]
+			sys-apps/file[python,${PYTHON_USEDEP}]
+		)
 	')
 	virtual/logger
 	virtual/perl-Archive-Tar
@@ -233,6 +247,10 @@ src_prepare() {
 			Makefile.am || die
 	fi
 
+	# Upstream preloads the jemalloc that only its own RPM bundles.
+	sed -i '/^# jemalloc is/,/libjemalloc/d' ldap/admin/src/base-initconfig.in \
+		|| die
+
 	default
 
 	eautoreconf
@@ -250,6 +268,8 @@ src_configure() {
 		$(use_enable ldapi)
 		$(use_with selinux)
 		$(use_with !systemd initddir "/etc/init.d")
+		# Otherwise /etc/sysconfig whenever the build host has that.
+		initconfigdir=/default
 		$(use_with systemd)
 		$(use_enable test cmocka)
 		--with-systemdgroupname="dirsrv.target"
@@ -266,7 +286,7 @@ src_configure() {
 
 	econf "${myeconfargs[@]}"
 
-	# configure points cargo at a vendored registry; use ECARGO_HOME instead.
+	# configure points cargo at a vendored registry, not ECARGO_HOME.
 	rm .cargo/config.toml || die
 }
 
@@ -293,7 +313,7 @@ src_install() {
 	# -j1 is a temporary workaround for bug #605432
 	emake -j1 DESTDIR="${D}" install
 
-	newinitd "${FILESDIR}"/389-ds.initd-r1 389-ds
+	newinitd "${FILESDIR}"/389-ds.initd 389-ds
 	newinitd "${FILESDIR}"/389-ds-snmp.initd 389-ds-snmp
 
 	dotmpfiles "${FILESDIR}"/389-ds-base.conf
@@ -302,7 +322,6 @@ src_install() {
 	insinto /usr/lib/sysctl.d
 	doins ldap/admin/src/70-dirsrv.conf
 
-	# cope with libraries being in /usr/lib/dirsrv
 	dodir /etc/env.d
 	echo "LDPATH=/usr/$(get_libdir)/dirsrv" > "${ED}"/etc/env.d/08dirsrv || die
 
@@ -316,7 +335,8 @@ src_install() {
 	popd &>/dev/null || die
 
 	# build_manpages also copies the man8 pages into man1/.
-	rm -f "${ED}"/usr/share/man/man1/{dsconf,dsctl,dscreate,dsidm,openldap_to_ds}.8 || die
+	local man1="${ED}"/usr/share/man/man1
+	rm -f "${man1}"/{dsconf,dsctl,dscreate,dsidm,openldap_to_ds}.8 || die
 
 	python_fix_shebang "${ED}"
 	python_optimize
