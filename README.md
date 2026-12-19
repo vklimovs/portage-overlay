@@ -204,6 +204,10 @@ from a throttling mirror.
   version -m` on the built binary mapped to the vendored licence files.
   Filebeat's tests skip the udp input, whose `TestInput` fails about one run in
   ten, and the journald input, whose tests need journalctl.
+- **grafana-bin** — a copy of ::gentoo's ebuild that also installs what 13's
+  wrapper expects: the bundled plugins, which hold the core datasources, and
+  `/etc/grafana/provisioning`. It otherwise keeps ::gentoo's text to stay
+  diffable, and goes once ::gentoo installs them.
 - **nsjail** — built against `dev-libs/kafel` (packaged here) instead of its
   bundled copy.
 - **llama-cpp** — `-DLLAMA_BUILD_UI=OFF` skips the web UI's npm build and
