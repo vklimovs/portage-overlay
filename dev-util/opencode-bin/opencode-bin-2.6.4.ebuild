@@ -10,17 +10,23 @@ GITHUB_BASE="https://github.com/anomalyco/opencode/releases/download/v${PV}"
 SRC_URI="
 	amd64? (
 		cpu_flags_x86_avx2? (
-			elibc_glibc? ( ${GITHUB_BASE}/opencode-linux-x64.tar.gz -> ${P}-amd64.tar.gz )
-			elibc_musl? ( ${GITHUB_BASE}/opencode-linux-x64-musl.tar.gz -> ${P}-amd64-musl.tar.gz )
+			elibc_glibc? ( ${GITHUB_BASE}/opencode-linux-x64.tar.gz
+				-> ${P}-amd64.tar.gz )
+			elibc_musl? ( ${GITHUB_BASE}/opencode-linux-x64-musl.tar.gz
+				-> ${P}-amd64-musl.tar.gz )
 		)
 		!cpu_flags_x86_avx2? (
-			elibc_glibc? ( ${GITHUB_BASE}/opencode-linux-x64-baseline.tar.gz -> ${P}-amd64-baseline.tar.gz )
-			elibc_musl? ( ${GITHUB_BASE}/opencode-linux-x64-baseline-musl.tar.gz -> ${P}-amd64-baseline-musl.tar.gz )
+			elibc_glibc? ( ${GITHUB_BASE}/opencode-linux-x64-baseline.tar.gz
+				-> ${P}-amd64-baseline.tar.gz )
+			elibc_musl? ( ${GITHUB_BASE}/opencode-linux-x64-baseline-musl.tar.gz
+				-> ${P}-amd64-baseline-musl.tar.gz )
 		)
 	)
 	arm64? (
-		elibc_glibc? ( ${GITHUB_BASE}/opencode-linux-arm64.tar.gz -> ${P}-arm64.tar.gz )
-		elibc_musl? ( ${GITHUB_BASE}/opencode-linux-arm64-musl.tar.gz -> ${P}-arm64-musl.tar.gz )
+		elibc_glibc? ( ${GITHUB_BASE}/opencode-linux-arm64.tar.gz
+			-> ${P}-arm64.tar.gz )
+		elibc_musl? ( ${GITHUB_BASE}/opencode-linux-arm64-musl.tar.gz
+			-> ${P}-arm64-musl.tar.gz )
 	)
 "
 
@@ -35,9 +41,9 @@ LICENSE+=" MPL-2.0 public-domain Unicode-3.0 Unlicense UoI-NCSA ZLIB"
 LICENSE+=" 0BSD Apache-2.0 BlueOak-1.0.0 BSD BSD-2 CC-BY-3.0 CC-BY-4.0"
 LICENSE+=" CC0-1.0 ISC"
 # Embedded web UI assets
-LICENSE+=" Apache-2.0 Apache-2.0-with-LLVM-exceptions BitstreamVera BSD BSD-2"
-LICENSE+=" CC-BY-4.0 GPL-3 ISC LGPL-3 MPL-2.0 OFL-1.1 TextMate-bundle"
-LICENSE+=" Unlicense ZLIB"
+LICENSE+=" Apache-2.0 Apache-2.0-with-LLVM-exceptions BitstreamVera BSD"
+LICENSE+=" CC-BY-4.0 ISC Ispell MPL-2.0 myspell-en_CA-KevinAtkinson OFL-1.1"
+LICENSE+=" Princeton public-domain Unicode-3.0 Unlicense ZLIB"
 # Native helpers
 LICENSE+=" Apache-2.0 Apache-2.0-with-LLVM-exceptions BSD BSD-2 Boost-1.0"
 LICENSE+=" CC0-1.0 CDLA-Permissive-2.0 GPL-2-with-linking-exception ISC"
