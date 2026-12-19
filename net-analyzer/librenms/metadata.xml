@@ -19,6 +19,7 @@
 		<flag name="ipmi">Enable IPMI monitoring support</flag>
 		<flag name="ldap">Enable LDAP authentication support</flag>
 		<flag name="radius">Enable RADIUS authentication support</flag>
-		<flag name="redis">Install the Redis server for use as cache and queue backend</flag>
+		<flag name="redis">Install the Redis server for use as cache and queue
+			backend</flag>
 	</use>
 </pkgmetadata>

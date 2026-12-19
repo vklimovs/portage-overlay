@@ -3,7 +3,9 @@
 
 EAPI=8
 
-inherit shell-completion systemd
+PYTHON_COMPAT=( python3_{12..15} )
+
+inherit python-single-r1 shell-completion systemd tmpfiles
 
 DESCRIPTION="A fully featured network monitoring system"
 HOMEPAGE="https://www.librenms.org/ https://github.com/librenms/librenms"
@@ -11,7 +13,8 @@ HOMEPAGE="https://www.librenms.org/ https://github.com/librenms/librenms"
 # To regenerate the vendor tarball:
 #   tar -xf ${P}.tar.gz
 #   cd ${P}
-#   composer install --no-dev --no-scripts --optimize-autoloader --ignore-platform-reqs
+#   composer install --no-dev --no-scripts --optimize-autoloader \
+#       --ignore-platform-reqs
 #   cd ..
 #   tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
 #       -cf - ${P}/vendor | xz -9e >"${P}-vendor.tar.xz"
@@ -37,19 +40,27 @@ SLOT="0"
 KEYWORDS="~amd64"
 
 IUSE="amqp ipmi ldap radius +redis"
+REQUIRED_USE="${PYTHON_REQUIRED_USE}"
 
-RDEPEND="
+BDEPEND="
 	acct-group/librenms
 	acct-user/librenms
+"
+# setuptools only satisfies validate.php's check of requirements.txt.
+RDEPEND="${BDEPEND}
 	app-admin/sudo
 	>=dev-lang/php-8.4:*[cli,curl,fileinfo,filter,fpm,gd,mysql,mysqli,pcntl,pdo,posix,session,simplexml,snmp,sockets,ssl,tokenizer,unicode,xml,zip,zlib,ldap?]
 	dev-php/pecl-imagick
 	dev-php/pecl-memcached
-	dev-python/command-runner
-	dev-python/psutil
-	dev-python/pymysql
-	dev-python/python-dotenv
-	dev-python/redis
+	${PYTHON_DEPS}
+	$(python_gen_cond_dep '
+		dev-python/command-runner[${PYTHON_USEDEP}]
+		dev-python/psutil[${PYTHON_USEDEP}]
+		dev-python/pymysql[${PYTHON_USEDEP}]
+		dev-python/python-dotenv[${PYTHON_USEDEP}]
+		dev-python/redis[${PYTHON_USEDEP}]
+		dev-python/setuptools[${PYTHON_USEDEP}]
+	')
 	media-gfx/graphviz
 	>=net-analyzer/fping-4.2[suid]
 	net-analyzer/mtr
@@ -86,7 +97,7 @@ src_install() {
 		LICENSE.txt mkdocs.yml package.json package-lock.json phpunit.xml \
 		phpstan-baseline-deprecated.neon phpstan-deprecated.neon \
 		phpstan-legacy.neon phpstan.neon pint.json \
-		rector.php requirements.txt vite.config.mjs || die
+		rector.php vite.config.mjs || die
 
 	dodoc AUTHORS.md CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md \
 		README.md SECURITY.md
@@ -97,10 +108,10 @@ src_install() {
 
 	dodir "${LIBRENMS_HOME}"
 	cp -a . "${ED}${LIBRENMS_HOME}/" || die
+	python_fix_shebang "${ED}${LIBRENMS_HOME}"
 
 	keepdir "${LIBRENMS_LOG}"
-	keepdir "${LIBRENMS_LIB}"/{rrd,storage/{app/public,framework/{cache/data,sessions,testing,views},logs}}
-	keepdir "${LIBRENMS_CACHE}"/{bootstrap,misc}
+	keepdir "${LIBRENMS_LIB}"/{rrd,storage/framework/{sessions,views}}
 	keepdir "${LIBRENMS_ETC}"
 
 	dosym -r "${LIBRENMS_LOG}" "${LIBRENMS_HOME}/logs"
@@ -120,24 +131,28 @@ src_install() {
 
 	insinto /etc/cron.d
 	newins dist/librenms.cron librenms
+	# Upstream's file lacks the user field that /etc/cron.d requires.
+	sed 's/^\* \* \* \* \*/& librenms/' dist/librenms-scheduler.cron |
+		newins - librenms-scheduler
 
 	systemd_dounit dist/librenms-scheduler.service \
 		dist/librenms-scheduler.timer dist/librenms-worker.service
 
-	insinto /etc/mysql/mariadb.d
-	doins "${FILESDIR}/80-librenms.cnf"
+	dotmpfiles "${FILESDIR}"/${PN}.conf
 
 	fowners -R librenms:librenms \
-		"${LIBRENMS_LOG}" "${LIBRENMS_LIB}" "${LIBRENMS_CACHE}" \
-		"${LIBRENMS_ETC}"
-	fperms 0750 "${LIBRENMS_LOG}" "${LIBRENMS_LIB}" "${LIBRENMS_CACHE}" \
-		"${LIBRENMS_ETC}"
+		"${LIBRENMS_LOG}" "${LIBRENMS_LIB}" "${LIBRENMS_ETC}"
+	fperms 0750 "${LIBRENMS_LOG}" "${LIBRENMS_LIB}" "${LIBRENMS_ETC}"
 }
 
 pkg_postinst() {
+	tmpfiles_process ${PN}.conf
+
 	# The old version's caches break the new one, and nothing else clears them.
 	rm -f "${EROOT}${LIBRENMS_CACHE}"/bootstrap/*.php \
 		"${EROOT}${LIBRENMS_LIB}"/storage/framework/views/*.php || die
+
+	[[ -n ${REPLACING_VERSIONS} ]] && return
 
 	elog
 	elog "Configure your database (MariaDB recommended) before first use:"
@@ -149,14 +164,6 @@ pkg_postinst() {
 	elog
 	elog "Then run:"
 	elog "  emerge --config =${CATEGORY}/${PF}"
-	elog
-	elog "Layout summary (FHS-aligned, code dir is immutable):"
-	elog "  ${LIBRENMS_HOME}             code (root-owned)"
-	elog "  ${LIBRENMS_ETC}/.env         credentials, mode 0640"
-	elog "  ${LIBRENMS_ETC}/config.php   optional override config"
-	elog "  ${LIBRENMS_LIB}/{rrd,storage}  RRD + Laravel storage"
-	elog "  ${LIBRENMS_CACHE}/{bootstrap,misc}  regenerable caches"
-	elog "  ${LIBRENMS_LOG}              application logs"
 	elog
 	elog "Web docroot: ${LIBRENMS_HOME}/html"
 	elog "Reference: https://docs.librenms.org/Installation/"
@@ -182,6 +189,10 @@ pkg_config() {
 
 	einfo "Running database migrations"
 	sudo -u librenms -- ./lnms migrate --force || die
+
+	# Otherwise daily.sh tries every night to update this tree with git.
+	einfo "Disabling self-update"
+	sudo -u librenms -- ./lnms config:set update false || die
 
 	einfo "Validating installation"
 	sudo -u librenms -- ./validate.php \
