@@ -16,14 +16,15 @@ HOMEPAGE="https://github.com/prometheus-community/ipmi_exporter"
 #   tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
 #       -cf - ${P}/vendor | xz -9e >"${P}-vendor.tar.xz"
 SRC_URI="
-	https://github.com/prometheus-community/${PN}/archive/v${PV}.tar.gz -> ${P}.tar.gz
+	https://github.com/prometheus-community/${PN}/archive/v${PV}.tar.gz
+		-> ${P}.tar.gz
 	https://github.com/vklimovs/portage-overlay/releases/download/${P}-vendor.tar.xz/${P}-vendor.tar.xz
 "
 
 # ipmi_exporter itself
 LICENSE="MIT"
 # Vendored package licenses
-LICENSE+=" Apache-2.0 BSD"
+LICENSE+=" Apache-2.0 BSD MIT"
 SLOT="0"
 KEYWORDS="~amd64"
 
@@ -35,9 +36,10 @@ RDEPEND="
 	sys-libs/freeipmi[without-root]
 "
 DEPEND="${RDEPEND}"
+BDEPEND=">=dev-lang/go-1.26.0"
 
 DOCS=( CHANGELOG.md README.md docs/configuration.md docs/metrics.md
-	docs/privileges.md )
+	docs/native.md docs/privileges.md )
 
 src_compile() {
 	ego build \
