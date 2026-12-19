@@ -387,10 +387,6 @@ src_install() {
 		sed -i "s:^SitePolicyScripts.*$:SitePolicyScripts = /etc/zeek/site/local.zeek:" \
 			"${ED}"/etc/zeek/zeekctl.cfg || die
 
-		# Expire archived logs after a week (upstream keeps them forever).
-		sed -i "s:^LogExpireInterval =.*:LogExpireInterval = 7day:" \
-			"${ED}"/etc/zeek/zeekctl.cfg || die
-
 		# OpenRC service wrapping "zeekctl deploy"; topology lives in node.cfg.
 		newinitd "${FILESDIR}"/${PN}.initd ${PN}
 
