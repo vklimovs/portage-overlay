@@ -14,8 +14,11 @@ if [[ ${PV} == *9999* ]]; then
 	inherit git-r3
 	EGIT_REPO_URI="https://github.com/ggml-org/llama.cpp.git"
 else
-	# Only the vX.Y.Z tags are releases; bNNNN are per-commit nightlies.
-	SRC_URI="https://github.com/ggml-org/llama.cpp/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
+	# Releases are the vX.Y.Z tags, not the per-commit bNNNN nightlies.
+	SRC_URI="
+		https://github.com/ggml-org/llama.cpp/archive/refs/tags/v${PV}.tar.gz
+			-> ${P}.tar.gz
+	"
 	S="${WORKDIR}/llama.cpp-${PV}"
 	KEYWORDS="~amd64"
 fi
@@ -27,7 +30,7 @@ LICENSE+=" public-domain Unlicense"
 SLOT="0"
 IUSE="blis cpu_flags_x86_avx cpu_flags_x86_avx2 cpu_flags_x86_bmi2
 	cpu_flags_x86_f16c cpu_flags_x86_fma3 cpu_flags_x86_sse4_2 cuda flexiblas
-	openblas opencl +openmp openssl rocm rpc vulkan"
+	openblas opencl +openmp openssl rocm rpc"
 
 REQUIRED_USE="
 	?? ( blis flexiblas openblas )
@@ -55,16 +58,10 @@ CDEPEND="
 "
 DEPEND="${CDEPEND}
 	opencl? ( dev-util/opencl-headers )
-	vulkan? (
-		dev-util/spirv-headers
-		dev-util/vulkan-headers
-	)
 "
 RDEPEND="${CDEPEND}
 	opencl? ( dev-libs/opencl-icd-loader )
-	vulkan? ( media-libs/vulkan-loader )
 "
-BDEPEND="vulkan? ( media-libs/shaderc )"
 
 PATCHES=(
 	"${FILESDIR}/${PN}-0_pre9012-blas-ld.patch"
@@ -105,8 +102,9 @@ src_configure() {
 		-DGGML_OPENCL_USE_ADRENO_BIN_KERNELS=OFF
 		-DGGML_OPENMP=$(usex openmp ON OFF)
 		-DGGML_RPC=$(usex rpc ON OFF)
+		# Otherwise ON whenever libibverbs is installed.
+		$(usev rpc -DGGML_RPC_RDMA=OFF)
 		-DGGML_SSE42=$(usex cpu_flags_x86_sse4_2 ON OFF)
-		-DGGML_VULKAN=$(usex vulkan ON OFF)
 		-DLLAMA_BUILD_EXAMPLES=OFF
 		-DLLAMA_BUILD_SERVER=ON
 		-DLLAMA_BUILD_TESTS=OFF

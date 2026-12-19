@@ -211,9 +211,11 @@ from a throttling mirror.
 - **llama-cpp** — `-DLLAMA_BUILD_UI=OFF` skips the web UI's npm build and
   `-DLLAMA_USE_PREBUILT_UI=OFF` the HuggingFace download of prebuilt assets that
   silently replaces it, so llama-server ships without the UI instead of fetching
-  at build time. Its four `UncheckableDep` results are a pkgcore limit, not a
-  defect: `ROCM_USEDEP` expands to 21 conditional `amdgpu_targets_*(-)?` deps,
-  and pkgcheck bails on transitive-USE atoms past 16, gated on its own
+  at build time. Vulkan is off for the same reason: since 1.2.0 its backend
+  builds shaderc, glslang and SPIRV-Tools fetched from GitHub. Its four
+  `UncheckableDep` results are a pkgcore limit, not a defect: `ROCM_USEDEP`
+  expands to 21 conditional `amdgpu_targets_*(-)?` deps, and pkgcheck bails on
+  transitive-USE atoms past 16, gated on its own
   `_TRANSITIVE_USE_ATOM_BUG_IS_FIXED`. The atom is rocm.eclass's documented
   form, so this clears upstream or not at all.
 
