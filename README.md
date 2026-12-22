@@ -94,7 +94,7 @@ reference implementation.
 | Admin state | Ebuilds don't guard against admin choices, like an eselected PHP or a leftover old slot. Those are fixed on the host. |
 | `metadata.xml` | vklimovs as sole maintainer, plus `<upstream><remote-id>` wherever there is an upstream release axis (all but `acct-*` and `sec-keys/openpgp-keys-elastic`). |
 | Build-time network | Never. Disable the feature first (`-DLLAMA_BUILD_UI=OFF`), and use a vendor tarball only if it is load-bearing. |
-| Line length | 80 columns in ebuilds, support files, docs and commit messages (subjects within 72), except an unsplittable URL or crontab entry. |
+| Line length | 80 columns in ebuilds, support files, docs and commit messages (subjects within 72), except an unsplittable URL, dependency atom or crontab entry. |
 
 ### Vendor tarballs
 
