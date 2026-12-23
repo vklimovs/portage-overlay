@@ -194,6 +194,6 @@ series as the ebuild change motivating them.
 | C-lib | CAF → `dev-libs/zeek-caf` |
 | C-src | spicy fiber, justrx |
 | D | patricia, ConvertUTF, in_cksum, bsd-getopt-long, modp_numtoa, setsignal, strsep, zeek_inet_ntop, jthread/stop_token, SafeInt, tinyformat, ArticleEnumClass-v2, pathfind (8.0 only), libaca (9.0 only) |
-| E | google-benchmark (8.0 only; `SPICY_ENABLE_BENCHMARKS=no`), libunistd, vcpkg glue |
+| E | google-benchmark (8.0 only), libunistd, vcpkg glue |
 
 † vendor forks at `ahead_by == 0` (E2).

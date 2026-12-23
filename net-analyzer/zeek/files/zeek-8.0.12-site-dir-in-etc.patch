@@ -1,0 +1,76 @@
+# Keep the site scripts, which the admin edits, under /etc for zeek, zeekctl and
+# zkg alike.
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1236,7 +1236,7 @@
+ 
+ set(DEFAULT_ZEEKPATH_PATHS
+     . ${ZEEK_SCRIPT_INSTALL_PATH} ${ZEEK_SCRIPT_INSTALL_PATH}/policy
+-    ${ZEEK_SCRIPT_INSTALL_PATH}/site ${ZEEK_SCRIPT_INSTALL_PATH}/builtin-plugins)
++    ${ZEEK_ETC_INSTALL_DIR}/site ${ZEEK_SCRIPT_INSTALL_PATH}/builtin-plugins)
+ if (MSVC)
+     list(JOIN DEFAULT_ZEEKPATH_PATHS ";" DEFAULT_ZEEKPATH)
+ else ()
+--- a/auxil/zeekctl/ZeekControl/options.py
++++ b/auxil/zeekctl/ZeekControl/options.py
+@@ -747,7 +747,7 @@
+     ),
+     Option(
+         "SitePolicyPath",
+-        "${PolicyDir}/site",
++        "${CfgDir}/site",
+         "string",
+         Option.USER,
+         False,
+--- a/auxil/zeekctl/etc/zeekctl.cfg.in
++++ b/auxil/zeekctl/etc/zeekctl.cfg.in
+@@ -58,7 +58,7 @@
+ CrashExpireInterval = 0
+ 
+ # Site-specific policy script to load. Zeek will look for this in
+-# $PREFIX/share/zeek/site. A default local.zeek comes preinstalled
++# /etc/zeek/site. A default local.zeek comes preinstalled
+ # and can be customized as desired.
+ SitePolicyScripts = local.zeek
+ 
+--- a/cmake_templates/zeek-config.in
++++ b/cmake_templates/zeek-config.in
+@@ -16,7 +16,7 @@
+ prefix="@CMAKE_INSTALL_PREFIX@"
+ python_dir="@PY_MOD_INSTALL_DIR@"
+ script_dir="@ZEEK_SCRIPT_INSTALL_PATH@"
+-site_dir="@ZEEK_SCRIPT_INSTALL_PATH@/site"
++site_dir="@ZEEK_ETC_INSTALL_DIR@/site"
+ version="@ZEEK_VERSION_FULL_LOCAL@"
+ zeek_dist="@ZEEK_DIST@"
+ zeekpath="@DEFAULT_ZEEKPATH@"
+--- a/cmake_templates/zkg-config.in
++++ b/cmake_templates/zkg-config.in
+@@ -4,6 +4,6 @@
+ 
+ [paths]
+ state_dir = @ZEEK_ZKG_STATE_DIR@
+-script_dir = @ZEEK_SCRIPT_INSTALL_PATH@/site
++script_dir = @ZEEK_ETC_INSTALL_DIR@/site
+ plugin_dir = @ZEEK_PLUGIN_DIR@
+ bin_dir = @CMAKE_INSTALL_PREFIX@/bin
+--- a/scripts/CMakeLists.txt
++++ b/scripts/CMakeLists.txt
+@@ -4,7 +4,7 @@
+     DIRECTORY ./
+     DESTINATION ${ZEEK_SCRIPT_INSTALL_PATH}
+     FILES_MATCHING
+-    PATTERN "site/local*" EXCLUDE
++    PATTERN "site" EXCLUDE
+     PATTERN "*.zeek"
+     PATTERN "*.sig"
+     PATTERN "*.fp")
+@@ -12,7 +12,7 @@
+ # Install local script as a config file since it's meant to be modified
+ # directly.
+ InstallPackageConfigFile(${CMAKE_CURRENT_SOURCE_DIR}/site/local.zeek
+-                         ${ZEEK_SCRIPT_INSTALL_PATH}/site local.zeek)
++                         ${ZEEK_ETC_INSTALL_DIR}/site local.zeek)
+ 
+ # Substitute values in templated script files, and install them.
+ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/base/misc/installation.zeek.in

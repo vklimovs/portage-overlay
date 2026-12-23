@@ -1,0 +1,12 @@
+# The generator sets ZEEKPATH itself, with the site directory hard-coded.
+--- a/tools/systemd-generator/src/zeek-cluster-config.cc
++++ b/tools/systemd-generator/src/zeek-cluster-config.cc
+@@ -738,7 +738,7 @@
+     std::vector<std::filesystem::path> suffixes = {
+         "share/zeek",
+         "share/zeek/policy",
+-        "share/zeek/site",
++        "/etc/zeek/site",
+         "share/zeek/builtin-plugins",
+     };
+ 
