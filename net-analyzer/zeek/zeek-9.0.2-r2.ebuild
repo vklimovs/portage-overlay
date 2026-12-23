@@ -32,12 +32,11 @@ SRC_URI="
 	)
 "
 
-LICENSE="BSD BSD-4 CC-BY-4.0 ISC MPL-2.0 UoI-NCSA
-	spicy? ( BSD-2 Boost-1.0 MIT )"
+LICENSE="BSD BSD-2 BSD-4 Boost-1.0 CC-BY-4.0 ISC MIT MPL-2.0 UoI-NCSA"
 SLOT="0"
 KEYWORDS="~amd64"
 IUSE="+btest cron debug geoip2 jemalloc kerberos
-	+python redis +spicy systemd tcmalloc +tools
+	+python redis systemd tcmalloc +tools
 	+zeek-client +zeekctl +zkg +zeromq"
 
 RDEPEND="
@@ -45,10 +44,15 @@ RDEPEND="
 	acct-user/zeek
 	dev-cpp/expected-lite
 	dev-cpp/highwayhash:=
+	dev-cpp/nlohmann_json
 	dev-cpp/prometheus-cpp
 	dev-db/sqlite:3=
+	dev-libs/libb64:=
 	dev-libs/libkqueue:=
+	dev-libs/libutf8proc:=
 	dev-libs/openssl:0=
+	<dev-libs/reproc-14.2.5:=
+	>=dev-libs/utfcpp-4
 	~dev-libs/zeek-caf-0.18.5_p20260714:=
 	net-dns/c-ares:=
 	>=net-libs/IXWebSocket-12.0.1_p20260910:=
@@ -63,13 +67,6 @@ RDEPEND="
 	kerberos? ( virtual/krb5 )
 	python? ( ${PYTHON_DEPS} )
 	redis? ( dev-libs/hiredis:= )
-	spicy? (
-		dev-cpp/nlohmann_json
-		dev-libs/libb64:=
-		<dev-libs/reproc-14.2.5:=
-		dev-libs/libutf8proc:=
-		>=dev-libs/utfcpp-4
-	)
 	tcmalloc? ( dev-util/google-perftools:= )
 	zeek-client? ( ${PYTHON_DEPS}
 		$(python_gen_cond_dep '
@@ -241,7 +238,6 @@ src_configure() {
 		-DDISABLE_PYTHON_BINDINGS=$(usex python no yes)
 		# ZeekJS needs libnode, which ::gentoo's nodejs does not build.
 		-DDISABLE_JAVASCRIPT=yes
-		-DDISABLE_SPICY=$(usex spicy no yes)
 		-DENABLE_CLUSTER_BACKEND_ZEROMQ=$(usex zeromq)
 		# The Redis storage backend otherwise auto-enables whenever hiredis is
 		# found.
