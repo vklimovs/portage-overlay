@@ -154,9 +154,9 @@ discover_ebuilds() {
 # Emits "url<TAB>filename" per source. USE conditionals are flattened rather
 # than evaluated, which holds only because no vendor recipe depends on USE.
 expand_src_uri() {
-    local cpn="$1" p="$2" raw
+    local cpn="$1" pf="$2" raw
     raw=$(PORTDIR_OVERLAY="$OVERLAY_ROOT" \
-          portageq metadata / ebuild "${cpn%/*}/$p" SRC_URI 2>/dev/null) || return 0
+          portageq metadata / ebuild "${cpn%/*}/$pf" SRC_URI 2>/dev/null) || return 0
     awk '{
         for (i = 1; i <= NF; i++) {
             t = $i
@@ -282,11 +282,11 @@ publish_tarball() {
 
 process_package() {
     local token="$1" cpn="$2" ebuild="$3"
-    local pn p pv tarball tag
+    local pn pf p pv tarball tag
     pn=${cpn#*/}
-    p=${ebuild##*/}
-    p=${p%.ebuild}
-    p=${p%-r[0-9]*}
+    pf=${ebuild##*/}
+    pf=${pf%.ebuild}
+    p=${pf%-r[0-9]*}
     pv=${p#"${pn}-"}
     tarball="${p}-vendor.tar.xz"
     tag="$tarball"
@@ -378,7 +378,7 @@ process_package() {
                  -o "$workdir/$name" "$url" || \
                 die "fetch failed: $url"
         fi
-    done < <(expand_src_uri "$cpn" "$p")
+    done < <(expand_src_uri "$cpn" "$pf")
 
     # Trusted input -- it comes from this overlay's own ebuilds. The token is
     # deliberately not exported into it.
