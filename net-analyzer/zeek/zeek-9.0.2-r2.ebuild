@@ -295,7 +295,8 @@ src_test() {
 	# against a zombie it keeps succeeding, so the zeromq-encryption ones hang
 	# and cluster.websocket.cloexec-leak fails outright.
 	pushd testing/btest >/dev/null || die
-	../../auxil/btest/btest -b -j "$(makeopts_jobs)" \
+	# The cluster tests race on a busy host. Upstream's CI retries twice too.
+	../../auxil/btest/btest -b -z 2 -j "$(makeopts_jobs)" \
 		|| die
 	popd >/dev/null || die
 

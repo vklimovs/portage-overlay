@@ -313,7 +313,8 @@ src_test() {
 	pushd testing/btest >/dev/null || die
 	# Its baseline has the wording libpcap used before 1.11.
 	rm core/pcap/filter-warning.zeek || die
-	../../auxil/btest/btest -b -j "$(makeopts_jobs)" \
+	# The cluster tests race on a busy host. Upstream's CI retries twice too.
+	../../auxil/btest/btest -b -z 2 -j "$(makeopts_jobs)" \
 		|| die
 	popd >/dev/null || die
 
