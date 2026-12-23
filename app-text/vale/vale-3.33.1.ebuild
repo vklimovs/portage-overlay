@@ -7,13 +7,14 @@ ZIG_SLOT="0.16"
 ZIG_NEEDS_LLVM=1
 ZIG_OPTIONAL=1
 
-inherit go-module optfeature zig-utils
+inherit go-module optfeature shell-completion toolchain-funcs zig-utils
 
 DESCRIPTION="Markup-aware linter for prose"
 HOMEPAGE="https://vale.sh/ https://github.com/vale-cli/vale"
 
-# The tests compile the grammar sources of go.mod's smacker/go-tree-sitter.
+# The tests compile the grammar sources that grammars/tools/go.mod pins.
 TS_COMMIT="dd81d9e9be82a8cac96ed1d50c7389c5f1997c02"
+TS_JULIA_PV="0.1.0"
 
 # To generate the vendor tarball:
 #   tar -xf ${P}.tar.gz
@@ -28,11 +29,13 @@ SRC_URI="
 	test? (
 		https://github.com/smacker/go-tree-sitter/archive/${TS_COMMIT}.tar.gz
 			-> go-tree-sitter-${TS_COMMIT}.tar.gz
+		https://github.com/jdkato/go-tree-sitter-julia/archive/v${TS_JULIA_PV}.tar.gz
+			-> go-tree-sitter-julia-${TS_JULIA_PV}.tar.gz
 	)
 "
 
 # vale itself and the code it ports or copies
-LICENSE="Apache-2.0 BSD BSD-2 MIT public-domain"
+LICENSE="Apache-2.0 BSD BSD-2 MIT public-domain Unicode-3.0"
 # Vendored package licenses
 LICENSE+=" Apache-2.0 BSD BSD-2 MIT Unicode-3.0"
 # Embedded en_US dictionary (SCOWL en_US-large)
@@ -73,22 +76,28 @@ src_compile() {
 		-trimpath \
 		-ldflags "-X main.version=${PV}" \
 		-o "${PN}" ./cmd/vale
+
+	if ! tc-is-cross-compiler; then
+		local sh
+		for sh in bash fish zsh; do
+			./"${PN}" completion "${sh}" >"${PN}.${sh}" || die
+		done
+	fi
 }
 
 src_test() {
-	grep -q "smacker/go-tree-sitter v.*-${TS_COMMIT:0:12}$" go.mod ||
-		die "TS_COMMIT is not go.mod's go-tree-sitter"
+	local mod=grammars/tools/go.mod
+	grep -q "/go-tree-sitter v.*-${TS_COMMIT:0:12}$" "${mod}" ||
+		die "TS_COMMIT is not the one ${mod} pins"
+	grep -q "/go-tree-sitter-julia v${TS_JULIA_PV}$" "${mod}" ||
+		die "TS_JULIA_PV is not the one ${mod} pins"
 
-	# build.sh's bare `wait` hides failed builds, and wasm-opt is not packaged.
+	# build.sh downloads the sources, and wasm-opt is not packaged.
 	sed -i \
-		-e '/^go mod download /d' \
-		-e "s|^TS=.*|TS=${WORKDIR}/go-tree-sitter-${TS_COMMIT}|" \
-		-e 's|^JULIA=.*|JULIA=vendor/github.com/jdkato/go-tree-sitter-julia|' \
-		-e 's|^\(  build .*\) &$|\1|' \
+		-e "/^TS=/,/)$/c TS=../go-tree-sitter-${TS_COMMIT}" \
+		-e "/^JULIA=/,/)$/c JULIA=../go-tree-sitter-julia-${TS_JULIA_PV}" \
 		-e '/^  wasm-opt /d' \
 		grammars/build.sh || die
-	grep -qx '  build "$name" "$symbol" "$dir"' grammars/build.sh ||
-		die "build.sh changed"
 	# build.sh runs `zig`, so point that at the slot zig-utils found.
 	mkdir -p "${T}"/bin || die
 	ln -sf "${ZIG_EXE}" "${T}"/bin/zig || die
@@ -112,8 +121,15 @@ src_test() {
 src_install() {
 	dobin "${PN}"
 	einstalldocs
+
+	if ! tc-is-cross-compiler; then
+		newbashcomp "${PN}.bash" "${PN}"
+		newfishcomp "${PN}.fish" "${PN}.fish"
+		newzshcomp "${PN}.zsh" "_${PN}"
+	fi
 }
 
 pkg_postinst() {
+	optfeature "DITA support" app-doc/dita-ot-bin
 	optfeature "XML support" dev-libs/libxslt
 }
