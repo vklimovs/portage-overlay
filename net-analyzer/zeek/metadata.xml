@@ -30,7 +30,8 @@
 		<flag name="zeek-client">Install zeek-client CLI management tool</flag>
 		<flag name="zeekctl">Enable ZeekControl for operating Zeek
 			installations</flag>
-		<flag name="zeromq">Enable ZeroMQ cluster backend</flag>
+		<flag name="zeromq">Enable the ZeroMQ cluster backend, zeekctl's default
+			from 9.0</flag>
 		<flag name="zkg">Install the Zeek package manager</flag>
 	</use>
 	<upstream>

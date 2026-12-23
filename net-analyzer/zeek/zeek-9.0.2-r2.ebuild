@@ -74,7 +74,11 @@ RDEPEND="
 			>=dev-python/argcomplete-3.4.0[${PYTHON_USEDEP}]
 		')
 	)
-	zeekctl? ( sys-libs/libcap )
+	zeekctl? ( sys-libs/libcap
+		$(python_gen_cond_dep '
+			>=dev-python/websockets-11.0[${PYTHON_USEDEP}]
+		')
+	)
 	zeromq? ( net-libs/zeromq:= )
 	zkg? ( ${PYTHON_DEPS}
 		$(python_gen_cond_dep '
