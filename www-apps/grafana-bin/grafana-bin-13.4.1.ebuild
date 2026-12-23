@@ -23,7 +23,8 @@ S=${WORKDIR}/${MY_PN}-${MY_PV}
 
 LICENSE="AGPL-3"
 # Bundled plugins
-LICENSE+=" 0BSD Apache-2.0 BSD BSD-2 ISC MIT MPL-2.0"
+LICENSE+=" 0BSD Apache-2.0 BlueOak-1.0.0 BSD BSD-2 CC-BY-4.0 ISC MIT MPL-2.0"
+LICENSE+=" Unlicense"
 SLOT="0"
 KEYWORDS="-* ~amd64 ~arm64"
 RESTRICT="mirror"
@@ -33,7 +34,8 @@ DEPEND="acct-group/grafana
 RDEPEND="${DEPEND}
 	media-libs/fontconfig"
 
-QA_PREBUILT="usr/bin/grafana* usr/share/grafana/data/plugins-bundled/*"
+QA_PREBUILT="usr/bin/grafana*"
+QA_PREBUILT+=" usr/share/grafana/data/plugins-bundled/*"
 QA_PRESTRIPPED=${QA_PREBUILT}
 
 src_install() {
@@ -46,24 +48,22 @@ src_install() {
 	insinto /usr/share/${MY_PN}
 	doins -r public conf
 
+	insinto /usr/share/${MY_PN}/data
+	doins -r data/plugins-bundled
+	chmod 0755 "${ED}"/usr/share/${MY_PN}/data/plugins-bundled/*/gpx_* || die
+	# The wrapper points the server at /var/lib/grafana/plugins-bundled.
+	dosym -r /usr/share/${MY_PN}/data/plugins-bundled \
+		/var/lib/grafana/plugins-bundled
+	# Each plugin's signed MANIFEST.txt holds the hash of its backend, and the
+	# server refuses a plugin whose backend a strip changed.
+	dostrip -x /usr/share/${MY_PN}/data/plugins-bundled
+
 	# Upstream packaging changes in v13; "cli" and "server" are commands ideally
 	exeinto /usr/share/grafana/bin
 	doexe bin/grafana
 	dobin packaging/wrappers/grafana-cli
 	dobin packaging/wrappers/grafana
 	dobin packaging/wrappers/grafana-server
-
-	# Since v13 the core datasources, Prometheus among them, ship as bundled
-	# plugins, and the server registers none without them. The wrapper points
-	# the server at /var/lib/grafana/plugins-bundled.
-	insinto /usr/share/${MY_PN}/data
-	doins -r data/plugins-bundled
-	chmod 0755 "${ED}"/usr/share/${MY_PN}/data/plugins-bundled/*/gpx_* || die
-	dosym -r /usr/share/${MY_PN}/data/plugins-bundled \
-		/var/lib/grafana/plugins-bundled
-	# Each plugin's signed MANIFEST.txt holds the hash of its backend, and the
-	# server refuses a plugin whose backend a strip changed.
-	dostrip -x /usr/share/${MY_PN}/data/plugins-bundled
 
 	# The wrapper also names /etc/grafana/provisioning, and the server logs
 	# errors for provider directories missing there. Upstream's packages
