@@ -182,22 +182,18 @@ from a throttling mirror.
   logrotate files. Writable state moves to `/var/{lib,cache,log}/librenms` and
   `/etc/librenms` via relative in-tree symlinks.
 - **Elastic stack** — `elasticsearch`, `kibana-bin` and `filebeat` move in
-  lockstep, since Kibana requires the matching Elasticsearch. ::gentoo
-  last-rited kibana-bin and its accounts (removal 2026-11-06). The `-atom` lines
-  in `profiles/package.mask` lift that mask for the copies here and go once
-  ::gentoo drops them. pkgcheck flags them as `UnmatchedProfilePackageUnmask`
-  because it checks only this overlay's profile stack, while Portage stacks a
-  repo's `-atom` against its masters' masks. Kibana's launcher exits unless
-  `process.version` exactly matches `engines.node` in its `package.json`, a
-  version ::gentoo often lacks. Every launcher script exports upstream's bypass,
-  `UNSAFE_DISABLE_NODE_VERSION_VALIDATION`, so the `~net-libs/nodejs` pin tracks
-  what ::gentoo carries. Elasticsearch bundles Intel MKL, so it needs `ISSL`
-  accepted alongside `Elastic-2.0`. `/etc/elasticsearch` is root:elasticsearch
-  2750 with 0660 files, and the root-run keystore step relies on the setgid bit
-  to leave a keystore the service can read. `emerge --config` runs upstream's
-  security auto-configuration for TLS. The elastic user's password is set after
-  the first start with `elasticsearch-reset-password`, so it never reaches
-  Portage's logs. `LICENSE` lists are derived, not copied: kibana's from every
+  lockstep, since Kibana requires the matching Elasticsearch. Kibana's launcher
+  exits unless `process.version` exactly matches `engines.node` in its
+  `package.json`, a version ::gentoo often lacks. Every launcher script exports
+  upstream's bypass, `UNSAFE_DISABLE_NODE_VERSION_VALIDATION`, so the
+  `~net-libs/nodejs` pin tracks what ::gentoo carries. Elasticsearch bundles
+  Intel MKL, so it needs `ISSL` accepted alongside `Elastic-2.0`.
+  `/etc/elasticsearch` is root:elasticsearch 2750 with 0660 files, and the
+  root-run keystore step relies on the setgid bit to leave a keystore the
+  service can read. `emerge --config` runs upstream's security
+  auto-configuration for TLS. The elastic user's password is set after the first
+  start with `elasticsearch-reset-password`, so it never reaches Portage's logs.
+  `LICENSE` lists are derived, not copied: kibana's from every
   `node_modules/*/package.json` plus www-client/chromium's set for the bundled
   headless_shell, elasticsearch's from the licence files in every jar and what
   each native binary links in (its NOTICE.txt misses some), filebeat's from `go
