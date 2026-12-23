@@ -27,9 +27,16 @@ are recorded here: rules the overlay tightens, and rules written for a
 multi-arch, multi-maintainer tree that a single-profile personal overlay meets
 differently.
 
-**Stricter.** Vendored third-party code is unbundled as policy, not per-package
-judgment. [UNBUNDLING.md](UNBUNDLING.md) is the policy, `net-analyzer/zeek` the
-reference implementation.
+**Stricter.**
+
+- *Every ebuild change is a new revision.* A pushed ebuild is never edited in
+  place, not even for a comment or a typo. A change to it, to its `files/` or to
+  its vendor tarball renames it to the next `-r<n>`, or to a new version.
+  Portage rebuilds for a new revision, not for an edit, so hosts would keep the
+  old build. Unpushed commits share one revision.
+- *Unbundling is policy,* not per-package judgment:
+  [UNBUNDLING.md](UNBUNDLING.md), with `net-analyzer/zeek` as the reference
+  implementation.
 
 **Adapted to local conditions.**
 
@@ -90,7 +97,7 @@ reference implementation.
 | Version bounds | Verified requirements only, as UNBUNDLING.md §5.3 defines them. |
 | Patches | `${P}-description.patch`, with the version the patch was written against. A bump keeps the old name unless the patch was actually regenerated. |
 | Keywords | `~amd64` by default. `KEYWORDS=""` for live and pinned-commit VCS ebuilds, which also avoids `VisibleVcsPkg`. |
-| Snapshots | Real PVs: `_p<YYYYMMDD>` at a pinned commit, `_pre<n>` for upstream build numbers, never `-9999`. A newer same-day commit replaces the pin under the same PV, without a time suffix. |
+| Snapshots | Real PVs: `_p<YYYYMMDD>` at a pinned commit, `_pre<n>` for upstream build numbers, never `-9999`. A newer same-day commit is a new revision of the same PV, without a time suffix. |
 | Admin state | Ebuilds don't guard against admin choices, like an eselected PHP or a leftover old slot. Those are fixed on the host. |
 | `metadata.xml` | vklimovs as sole maintainer, plus `<upstream><remote-id>` wherever there is an upstream release axis (all but `acct-*` and `sec-keys/openpgp-keys-elastic`). |
 | Build-time network | Never. Disable the feature first (`-DLLAMA_BUILD_UI=OFF`), and use a vendor tarball only if it is load-bearing. |
@@ -116,10 +123,12 @@ fetched.
 
 ## Working on it
 
-The full pass below is the ideal, not a gate every change must clear: a typo fix
-needs no build test. Take the steps a change earns, and know which you skipped.
+The first line below is a gate, but it sees only ebuilds, not a changed `files/`
+entry or vendor tarball. The rest is the ideal: a typo fix needs no build test.
+Take the steps a change earns, and know which you skipped.
 
 ```sh
+git diff --diff-filter=M --name-only @{u} -- '*.ebuild'  # must print nothing
 ebuild <pkg>.ebuild manifest       # refresh distfile digests
 ebuild <pkg>.ebuild clean install  # phase loop; proves nothing about sandboxing
 emerge -1 <pkg>                    # real FEATURES="sandbox network-sandbox"

@@ -31,8 +31,6 @@ Binding upstream rules:
 - [PG0704](https://projects.gentoo.org/qa/policy-guide/other-metadata.html):
   `LICENSE` covers all code combined with installed files, retained bundled code
   included.
-- [PG0003](https://projects.gentoo.org/qa/policy-guide/dependencies.html):
-  revision bump when runtime dependencies change on a shipped version.
 - [devmanual, Patches](https://devmanual.gentoo.org/ebuild-writing/misc-files/patches/index.html):
   small patches in `files/`, large or numerous series as a distfile.
 
