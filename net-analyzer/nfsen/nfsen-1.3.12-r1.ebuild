@@ -20,20 +20,32 @@ RDEPEND="acct-group/nfsen
 	dev-perl/MailTools
 	dev-perl/Socket6
 	dev-perl/TimeDate
-	>=net-analyzer/nfdump-1.7[nfprofile]
+	>=net-analyzer/nfdump-1.8[nfprofile]
 	>=dev-lang/php-4.1-r0[sockets]
 	net-analyzer/rrdtool[graph,perl]"
 
 src_prepare() {
 	default
 	perl_set_version
+
+	# Only install.pl, which is not run here, records nfdump's minor version.
+	sed -i 's:return \\\$hints;:$$hints{nfdump} = 8; &:' libexec/NfSen.pm || die
+
+	# Versions that Perl prints without trailing zeros, like 1.9.0's 1.8000, are
+	# rejected as unknown. This offset fits every rrdtool since 1.2.
+	sed -i 's:my $RRDoffset = 0;:my $RRDoffset = 67;:' \
+		libexec/NfSenRRD.pm || die
+
+	# The first semaphore after boot has the valid id 0.
+	sed -i 's,|| die,// die,' libexec/Nfsync.pm || die
+
 	local PERL="/usr/bin/perl"
 	local LIBEXECDIR="${VENDOR_LIB}/${PN}"
 	local CONFDIR="/etc/${PN}"
 	local BASEDIR="/var/lib/${PN}"
 	local BINDIR="/usr/bin"
 	local HTMLDIR="/var/www/localhost/${PN}"
-	local DOCDIR="/usr/share/doc/${P}"
+	local DOCDIR="/usr/share/doc/${PF}"
 	local PIDDIR="/run/${PN}"
 	local PREFIX="/usr/bin"
 	local COMMSOCKET="\$PIDDIR/${PN}.sock"
