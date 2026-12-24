@@ -28,9 +28,6 @@ Binding upstream rules:
 - [PG0011](https://projects.gentoo.org/qa/policy-guide/dependencies.html):
   dependencies matching a range spanning (sub)slots carry explicit slot
   operators.
-- [PG0704](https://projects.gentoo.org/qa/policy-guide/other-metadata.html):
-  `LICENSE` covers all code combined with installed files, retained bundled code
-  included.
 - [devmanual, Patches](https://devmanual.gentoo.org/ebuild-writing/misc-files/patches/index.html):
   small patches in `files/`, large or numerous series as a distfile.
 
@@ -64,7 +61,7 @@ Out of scope:
   follows the README's vendor-tarball convention. Those ecosystems pin and link
   statically by design, and Gentoo packages them accordingly.
 - **Prebuilt binary packages** (`*-bin`) have no build to transform: upstream's
-  bundling is inherited as shipped, though PG0704 still applies.
+  bundling is inherited as shipped.
 
 ## 4. Classification
 

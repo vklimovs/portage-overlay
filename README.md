@@ -92,7 +92,7 @@ differently.
 | --- | --- |
 | Copyright header | Exact copy of the live `header.txt` (`# Copyright <current year> Gentoo Authors`), not `skel.ebuild`'s `1999-YYYY`. |
 | Comments | Ultra-terse, two kinds only. A *why*: the reasoning behind a constraint a reader could not infer (a pin, a CVE ID, an upstream issue gating a workaround, a gated automagic dependency). A *gotcha*: behavior neither upstream's docs nor the failure would reveal, like a cmake variable that is silently a no-op. Never a restatement of what the line does, never the obvious. Vendor-tarball recipes are instructional, neither kind. Ordinary sentences, not fragments joined by semicolons. |
-| `LICENSE` | Every open licence covering an installed file (vendored code, bundled assets, embedded data), grouped under short labels by origin, each traceable to a file. Parts granting no open licence are omitted without comment. |
+| `LICENSE` | The main software's licence only, departing from [PG0704](https://projects.gentoo.org/qa/policy-guide/other-metadata.html): vendored code, bundled assets and embedded data are not listed. Ebuilds older than this rule still list them. |
 | `SLOT` | Literal (`SLOT="0/0.18.5"`, never `0/$(ver_cut 1-3)`): package-manager metadata is written out, not computed. |
 | Version bounds | Verified requirements only, as UNBUNDLING.md §5.3 defines them. |
 | Patches | `${P}-description.patch`, with the version the patch was written against. A bump keeps the old name unless the patch was actually regenerated. |
