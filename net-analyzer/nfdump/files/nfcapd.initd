@@ -1,5 +1,5 @@
 #!/sbin/openrc-run
-# Copyright 1999-2026 Gentoo Authors
+# Copyright 2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 # shellcheck shell=sh
 
@@ -48,7 +48,7 @@ start() {
 	ebegin "Starting ${RC_SVCNAME}"
 	ssd_start --start --quiet --exec /usr/bin/nfcapd \
 		--pidfile "${PIDFILE}" -- -D -P "${PIDFILE}" -u ${USER} \
-		-g ${GROUP} -I "${IDENT}" -l /var/tmp/nfcapd/"${IDENT}"
+		-g ${GROUP} -I "${IDENT}" -w /var/tmp/nfcapd/"${IDENT}"
 	eend $?
 }
 

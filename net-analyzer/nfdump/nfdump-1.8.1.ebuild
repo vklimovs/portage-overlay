@@ -9,19 +9,20 @@ HOMEPAGE="https://github.com/phaag/nfdump"
 SRC_URI="https://github.com/phaag/nfdump/archive/v${PV}.tar.gz -> ${P}.tar.gz"
 
 LICENSE="BSD"
-SLOT="0/1.7.10"
+SLOT="0/1.8.1"
 KEYWORDS="~amd64 ~x86"
-IUSE="debug ftconv jnat nfpcapd nfprofile readpcap test"
+IUSE="ftconv nfpcapd nfprofile readpcap test"
 RESTRICT="!test? ( test )"
 
-# lz4 and zstd are detected by pkg-config with no way to say no: found means
-# linked, and for lz4 missing means silently compiling the copy vendored under
-# src/libnffile/compress. Both are unconditional here so neither outcome is left
-# to what happens to be installed. zlib is genuinely optional -- only libft
-# (ftconv) requires it, and nfpcapd uses it to read gzipped pcaps.
+# Configure only warns about a missing library, then drops its codec, payload
+# regex or encryption, or builds the bundled lz4. All of them are unconditional
+# here so the result does not depend on what happens to be installed. Only
+# ftconv and nfpcapd use zlib.
 COMMON_DEPEND="app-arch/bzip2:=
 	app-arch/lz4:=
 	app-arch/zstd:=
+	dev-libs/libpcre2:=
+	dev-libs/libsodium:=
 	elibc_musl? ( sys-libs/fts-standalone )
 	ftconv? (
 		net-analyzer/flow-tools:=
@@ -35,10 +36,13 @@ COMMON_DEPEND="app-arch/bzip2:=
 	readpcap? ( net-libs/libpcap:= )
 "
 
-DEPEND="${COMMON_DEPEND}"
+DEPEND="${COMMON_DEPEND}
+	dev-libs/xxhash
+"
 
-BDEPEND="app-alternatives/yacc
+BDEPEND="sys-devel/bison
 	sys-devel/flex
+	virtual/pkgconfig
 "
 
 RDEPEND="${COMMON_DEPEND}
@@ -51,10 +55,9 @@ DOCS=( AUTHORS ChangeLog README.md )
 src_prepare() {
 	default
 
-	# Automake pulls these in only in the !HAVE_LZ4 branch, so with the dependency
-	# above they are dead -- and deleting them turns a failed lz4 detection into a
-	# missing-source build failure instead of a bundled lz4 nobody notices.
-	rm src/libnffile/compress/lz4*.[ch] || die
+	# Without the bundled copies, a failed lz4 detection breaks the build
+	# instead of going unnoticed, and xxhash.h comes from the system.
+	rm src/libnffile/compress/lz4*.[ch] src/libnffile/nffileV3/xxhash.h || die
 
 	eautoreconf
 }
@@ -66,9 +69,9 @@ src_configure() {
 	use elibc_musl && append-libs "-lfts"
 
 	local myeconfargs=(
-		$(usex debug --enable-devel '')
+		# On by default, whatever CFLAGS say.
+		--disable-lto
 		$(usex ftconv --enable-ftconv '')
-		$(usex jnat --enable-jnat '')
 		$(usex nfpcapd --enable-nfpcapd '')
 		$(usex nfprofile --enable-nfprofile '')
 		$(usex readpcap --enable-readpcap '')
@@ -78,9 +81,8 @@ src_configure() {
 }
 
 src_test() {
-	# The cases share one generated dummy_flows.nf: runprepare.sh writes it, the
-	# per-codec cases read it, runtest.sh consumes and deletes it. In parallel
-	# they race and all but nftest fail.
+	# test_prepare.sh writes the dummy_flows.nf that most other cases read, with
+	# no ordering between them.
 	emake -j1 check
 }
 
