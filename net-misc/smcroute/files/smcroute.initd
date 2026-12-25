@@ -1,11 +1,13 @@
 #!/sbin/openrc-run
-# Copyright 1999-2026 Gentoo Authors
+# Copyright 2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 # shellcheck shell=sh disable=SC2034
 
 command="/usr/sbin/smcrouted"
-pidfile="/var/run/smcroute.pid"
-command_args="-p smcroute:smcroute -P ${pidfile} -N"
+command_args="-n -s -p smcroute:smcroute"
+command_background="true"
+# OpenRC writes the PID file, and root owns it.
+pidfile="/run/${RC_SVCNAME}.pid"
 
 depend() {
 	need localmount net

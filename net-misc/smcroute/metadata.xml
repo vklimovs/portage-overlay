@@ -6,9 +6,10 @@
         <name>Vjaceslavs Klimovs</name>
     </maintainer>
     <use>
-        <flag name="caps">Use POSIX capabilities via libcap to drop root privileges</flag>
-        <flag name="mrdisc">Enable multicast router discovery, described in RFC4286.</flag>
-        <flag name="systemd">Install systemd service unit</flag>
+        <flag name="caps">Use POSIX capabilities via libcap to drop root
+            privileges</flag>
+        <flag name="mrdisc">Enable multicast router discovery, described in
+            RFC 4286</flag>
     </use>
     <upstream>
         <remote-id type="github">troglobit/smcroute</remote-id>
