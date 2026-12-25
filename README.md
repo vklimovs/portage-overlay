@@ -99,7 +99,7 @@ differently.
 | Keywords | `~amd64` by default. `KEYWORDS=""` for live and pinned-commit VCS ebuilds, which also avoids `VisibleVcsPkg`. |
 | Snapshots | Real PVs: `_p<YYYYMMDD>` at a pinned commit, `_pre<n>` for upstream build numbers, never `-9999`. A newer same-day commit is a new revision of the same PV, without a time suffix. |
 | Admin state | Ebuilds don't guard against admin choices, like an eselected PHP or a leftover old slot. Those are fixed on the host. |
-| `metadata.xml` | vklimovs as sole maintainer, plus `<upstream><remote-id>` wherever there is an upstream release axis (all but `acct-*` and `sec-keys/openpgp-keys-elastic`). |
+| `metadata.xml` | vklimovs as sole maintainer, plus `<upstream><remote-id>` wherever there is an upstream release axis (all but `acct-*` and `sec-keys/*`). |
 | Build-time network | Never. Disable the feature first (`-DLLAMA_BUILD_UI=OFF`), and use a vendor tarball only if it is load-bearing. |
 | Line length | 80 columns in ebuilds, support files, docs and commit messages (subjects within 72), except an unsplittable URL, dependency atom or crontab entry. |
 
@@ -133,7 +133,7 @@ ebuild <pkg>.ebuild manifest       # refresh distfile digests
 ebuild <pkg>.ebuild clean install  # phase loop; proves nothing about sandboxing
 emerge -1 <pkg>                    # real FEATURES="sandbox network-sandbox"
 eoldnew <pkg>                      # bumps: file-list and SONAME regressions
-qa-vdb <pkg-version>               # RDEPEND vs DT_NEEDED; dlopen deps read as false misses
+qa-vdb <pkg-version>               # RDEPEND vs DT_NEEDED; blind to dlopen deps
 pkgcheck scan <cat/pkg> ...        # only this form sees uncommitted work
 pkgcheck scan --commits            # after committing, before pushing
 pkgdev commit -s && pkgdev push --pull
@@ -141,7 +141,8 @@ pkgdev commit -s && pkgdev push --pull
 
 `eoldnew`, `qa-cmp` and `qa-vdb` (`app-portage/iwdevtools`) read the VDB and
 compare built images, so they run where the merge runs, not beside the checkout.
-Regenerating the composer and librenms vendor tarballs needs a PHP toolchain.
+Regenerating the composer, librenms and phpldapadmin vendor tarballs needs a PHP
+toolchain, and phpldapadmin's needs npm too.
 
 Full merges and runtime checks happen in the `gentoo-jail` sandbox, whose README
 covers the mechanics. Its seccomp policy kills any process making an unlisted
@@ -150,9 +151,9 @@ syscall, so when a service dies silently there, first check the host's `dmesg`
 
 `metadata/pkgcheck.conf` enables URL checks (`net`, `timeout = 30`) and the two
 disables above, so `pkgcheck scan` needs no flags. It exits 0 regardless: gate
-scripts on `--exit ERROR` without `DeadUrl`, since with `net` on results depend
-on remote hosts answering, and a long `CRATES` list reliably draws read timeouts
-from a throttling mirror.
+scripts on `--exit error`, which leaves out warnings such as `DeadUrl`. With
+`net` on, those depend on remote hosts answering, and a long `CRATES` list
+reliably draws read timeouts from a throttling mirror.
 
 ## Package notes
 
@@ -257,7 +258,7 @@ scripts/upload_vendor_tarballs.sh                # all packages
 scripts/upload_vendor_tarballs.sh sys-fs/zrepl   # one package
 scripts/upload_vendor_tarballs.sh --dry-run      # rehearse only
 scripts/upload_vendor_tarballs.sh --force        # re-upload existing
-scripts/upload_vendor_tarballs.sh --verify       # rebuild and compare, no upload
+scripts/upload_vendor_tarballs.sh --verify       # rebuild and compare only
 scripts/upload_vendor_tarballs.sh --published    # check the released assets
 scripts/upload_vendor_tarballs.sh --from DIR     # upload builds made elsewhere
 scripts/upload_vendor_tarballs.sh --yes          # skip the recipe confirmation
