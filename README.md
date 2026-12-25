@@ -41,8 +41,8 @@ differently.
 **Adapted to local conditions.**
 
 - *Keywords, not stabilization.* Packages stay `~arch`, with no arch team or
-  stabilization workflow, so `PotentialStable` is off. The one exception is
-  `dev-perl/BackupPC-XS`, added stable in 2016 and left that way.
+  stabilization workflow, so `PotentialStable` is off. Only `acct-*` packages
+  are stable, through the keywords their eclasses set.
 - *One profile is the QA target.* Only `amd64/23.0/desktop/plasma/hardened` is
   configured and built against, so other profiles' findings belong upstream.
   `NonsolvableDepsInDev` is off: the zeek/nodejs failure it reports is in the
