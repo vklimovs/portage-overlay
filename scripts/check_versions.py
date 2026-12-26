@@ -11,6 +11,10 @@ Every version the overlay carries is listed, and a package counts as current
 when any of them has caught up with upstream, so keeping an older line beside
 the newest does not read as outdated.  Versions masked in
 ``profiles/package.mask`` are marked as masked.
+
+A release an ebuild fetches from another GitHub repository is a bundled copy
+that no update of the system package reaches.  It gets a row of its own, and is
+compared within its own release line, unless it is a raw file.
 """
 
 from __future__ import annotations
@@ -41,6 +45,10 @@ HTTP_TIMEOUT = 15
 USER_AGENT = "portage-overlay-version-check/1.0"
 PASS_ENTRY = "Github/portage-overlay-releases"
 COMMIT_RE = re.compile(r"(?:archive/|COMMIT\s*=\s*[\"']?)([0-9a-f]{40})\b")
+GITHUB_RE = re.compile(r"https://github\.com/([^/]+/([^/]+))/"
+                       r"(?:(?:archive|(raw))/(?:refs/tags/)?"
+                       r"|releases/download/)"
+                       r"([^/]+?)(?:/|\.tar\.|\.zip|$)")
 # Snapshot PVs (date or _pre build) cannot be compared to release tags, so for
 # these a pinned commit is the right thing to diff.
 SNAPSHOT_RE = re.compile(r"_pre|_p\d{6,}|^\d{8}")
@@ -54,13 +62,16 @@ PROBE_ERRORS = (OSError, ValueError, RuntimeError)
 
 @dataclass(frozen=True)
 class Entry:
-    """A package and every version this overlay carries."""
+    """A package and every version this overlay carries, or a release one of
+    its ebuilds bundles."""
 
     cp: str
     pvs: tuple[str, ...]
     masked: frozenset[str]
     remotes: dict[str, str]
     commit: str | None
+    bundled: str = ""  # the upstream name of a bundled release
+    line: str = ""  # the release line that release is held to
 
 
 @dataclass(frozen=True)
@@ -124,7 +135,27 @@ def scan(overlay: Path) -> list[Entry]:
             remotes=remotes,
             commit=(commit_of(db.findname(newest))
                     if SNAPSHOT_RE.search(newest.version) else None)))
+        uris = db.aux_get(newest, ["SRC_URI"], mytree=path)[0]
+        entries.extend(bundled_releases(cp, remotes.get("github", ""), uris))
     return entries
+
+
+def bundled_releases(cp: str, own: str, uris: str) -> list[Entry]:
+    """The releases SRC_URI takes from GitHub repositories other than its own.
+
+    A commit or a vendor tarball of this overlay does not order as a version,
+    which leaves it out."""
+    # 3.5.10 competes with 3.5.x: a newer line is a choice, not a fix.  A raw
+    # file is data, such as a revocation list, and only the newest will do.
+    found = {(repo, name, pv, "" if raw else pv[:pv.rfind(".") + 1])
+             for repo, name, raw, tag in GITHUB_RE.findall(uris)
+             for pv in [normalize(tag, name)]
+             if repo.lower() != own.lower()}
+    return [Entry(cp=f"{cp} ({name})", pvs=(pv,), masked=frozenset(),
+                  remotes={"github": repo}, commit=None, bundled=name,
+                  line=line)
+            for repo, name, pv, line in sorted(found)
+            if vercmp(pv, "0", silent=1) is not None]
 
 
 def commit_of(ebuild: str | None) -> str | None:
@@ -219,18 +250,18 @@ def normalize(tag: str, pn: str) -> str:
     t = (tag or "").strip()
     if t.lower().startswith(f"{pn.lower()}-"):
         t = t[len(pn) + 1:]
-    t = t.removeprefix("release-")
+    t = t.removeprefix("release-").removeprefix("stable")
     found = re.match(r"[vV]\.?(\d.*)", t)
     return found.group(1) if found else t
 
 
-def best_tag(pn: str, raw: list[str]) -> str | None:
-    """Highest usable tag, in PV form.
+def best_tag(pn: str, raw: list[str], line: str = "") -> str | None:
+    """Highest usable tag, in PV form, of the releases starting with ``line``.
 
     Candidates vercmp cannot order (rolling tags like "nightly") are dropped so
     they cannot shadow a real version by sorting first."""
     usable = [pv for pv in (normalize(t, pn) for t in raw)
-              if pv and vercmp(pv, "0", silent=1) is not None]
+              if pv.startswith(line) and vercmp(pv, "0", silent=1) is not None]
     return max(usable, key=VKEY, default=None)
 
 
@@ -272,12 +303,13 @@ def probe(entry: Entry, token: str | None) -> Result:
     if entry.commit and entry.remotes.get("github"):
         return probe_commit(entry, token)
 
+    pn = entry.bundled or entry.cp.split("/")[1]
     error = "no usable remote-id"
     for kind, fetch in PROBES.items():
         if kind not in entry.remotes:
             continue
         try:
-            found = best_tag(entry.cp.split("/")[1], fetch(entry.remotes[kind], token))
+            found = best_tag(pn, fetch(entry.remotes[kind], token), entry.line)
         except PROBE_ERRORS as exc:
             error = f"{kind}: {exc}"
             continue
@@ -375,7 +407,7 @@ def main(argv: list[str] | None = None) -> int:
     use_color = (sys.stdout.isatty() and not args.no_color
                  and os.environ.get("NO_COLOR") is None)
     outdated, errors = render(results, use_color)
-    print(f"\n{len(results)} packages, {outdated} outdated, {errors} errors")
+    print(f"\n{len(results)} rows, {outdated} outdated, {errors} errors")
     return 1 if outdated or errors else 0
 
 
