@@ -94,6 +94,12 @@ Rulings:
   packaging the fork at that exact pin (`dev-libs/zeek-caf`) than by bundling.
 - Class B and C-lib packages are first-class (proper category, literal `SLOT`,
   `~amd64`, own `metadata.xml`), maintained, not warehoused.
+- A freestanding target, such as firmware, cannot link a system library, which
+  is compiled for a hosted ABI. A pristine library compiled into the image stays
+  bundled even in class A or B, at the newest release of the line upstream pins
+  rather than at the pin, and signature-checked where upstream signs. No subslot
+  rebuild reaches it, so `scripts/check_versions.py` reports it when it falls
+  behind (`sys-firmware/edk2`). The build's own host tools are not exempt.
 - Test-only trees under a test USE flag (btest suites, doctest) are class A,
   consumed test-conditionally, not E.
 

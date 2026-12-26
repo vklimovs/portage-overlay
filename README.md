@@ -92,7 +92,7 @@ differently.
 | --- | --- |
 | Copyright header | Exact copy of the live `header.txt` (`# Copyright <current year> Gentoo Authors`), not `skel.ebuild`'s `1999-YYYY`. |
 | Comments | Ultra-terse, two kinds only. A *why*: the reasoning behind a constraint a reader could not infer (a pin, a CVE ID, an upstream issue gating a workaround, a gated automagic dependency). A *gotcha*: behavior neither upstream's docs nor the failure would reveal, like a cmake variable that is silently a no-op. Never a restatement of what the line does, never the obvious. Vendor-tarball recipes are instructional, neither kind. Ordinary sentences, not fragments joined by semicolons. |
-| `LICENSE` | The main software's licence only, departing from [PG0704](https://projects.gentoo.org/qa/policy-guide/other-metadata.html): vendored code, bundled assets and embedded data are not listed. Ebuilds older than this rule still list them. |
+| `LICENSE` | The main software's licence only, departing from [PG0704](https://projects.gentoo.org/qa/policy-guide/other-metadata.html): vendored code, bundled assets and embedded data are not listed, except a library compiled in because the system's cannot be linked (edk2's OpenSSL). Ebuilds older than this rule still list them. |
 | `SLOT` | Literal (`SLOT="0/0.18.5"`, never `0/$(ver_cut 1-3)`): package-manager metadata is written out, not computed. |
 | Version bounds | Verified requirements only, as UNBUNDLING.md §5.3 defines them. |
 | Patches | `${P}-description.patch`, with the version the patch was written against. A bump keeps the old name unless the patch was actually regenerated. |
@@ -215,6 +215,23 @@ reliably draws read timeouts from a throttling mirror.
   linked where the wrapper looks. It also installs `/etc/grafana/provisioning`
   and lists the plugins' open licences. It otherwise keeps ::gentoo's text to
   stay diffable, and goes once the plugins load with ::gentoo's.
+- **edk2** — a hardened OVMF for x86-64 alone, built from upstream's release
+  tarball and OpenSSL's. It replaces `::gentoo`'s package and leaves out part of
+  it: the other architectures, the 2 MiB, qcow2 and `qemuvars` images, and
+  `Shell.efi`. The images are 4 MiB and raw, as libvirt refuses a raw variable
+  store with a qcow2 template. The stack protector covers the DXE phase and all
+  after it. `OVMF.stateless.fd` serves SEV guests, and builds to the same bytes
+  with the same toolchain, as their launch measurement covers it. `USE=minimal`
+  supports only virtio-blk disks, virtio-gpu video, PS/2 input and a serial
+  console. At each bump, read the diff of `OvmfPkgX64.dsc` and `.fdf`, since a
+  release adds drivers unannounced, and sort new ones into `minimal.patch`.
+  Compare stateless builds of both USE settings from two directories whose paths
+  differ in length, at two job counts. Emulation never reaches the SEV code, so
+  boot that image under SEV-ES, and under SEV-SNP with a TPM. edk2 also ships
+  headers and file lists generated from the OpenSSL it pins: at an OpenSSL bump,
+  run `CryptoPkg/Library/OpensslLib/configure.py` and read what changes. At a
+  bump of the revocation lists, read the README of their folders, since a new
+  tag can carry a list that is frozen.
 - **nsjail** — built against `dev-libs/kafel` (packaged here) instead of its
   bundled copy.
 - **llama-cpp** — `-DLLAMA_BUILD_UI=OFF` skips the web UI's npm build and
@@ -236,9 +253,10 @@ Lists every carried version and compares it with the latest upstream release
 from each `metadata.xml`'s `<remote-id>`. A package counts as current when any
 carried version has caught up, so an older line kept beside the newest does not
 read as outdated. Versions masked in `profiles/package.mask` are marked as
-masked. Only GitHub, PyPI and Codeberg are probed, packages without a remote-id
-are skipped, and snapshot ebuilds diff their pinned commit against upstream HEAD
-instead of comparing versions.
+masked. A release bundled from another GitHub repository gets its own row, held
+to its own release line unless it is a raw file. Only GitHub, PyPI and Codeberg
+are probed, packages without a remote-id are skipped, and snapshot ebuilds diff
+their pinned commit against upstream HEAD instead of comparing versions.
 
 ```sh
 python scripts/check_versions.py
