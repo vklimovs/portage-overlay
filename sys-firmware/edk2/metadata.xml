@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>vklimovs@gmail.com</email>
+		<name>Vjaceslavs Klimovs</name>
+	</maintainer>
+	<use>
+		<flag name="minimal">Support only virtio-blk disks, virtio-gpu video,
+			PS/2 input and a serial console. Leave out network boot, the UEFI
+			shell, TPM 1.2 and the Secure Boot keys of Microsoft and Red
+			Hat.</flag>
+	</use>
+	<upstream>
+		<remote-id type="github">tianocore/edk2</remote-id>
+		<remote-id type="cpe">cpe:/a:tianocore:edk2</remote-id>
+	</upstream>
+</pkgmetadata>

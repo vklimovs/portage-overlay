@@ -1,0 +1,77 @@
+Add a switch for an image that keeps its variables in memory.
+
+STATELESS_ENABLE is for confidential guests, which load the whole image as ROM:
+
+- The flash driver goes. Under SEV-ES it assumes that there is flash, and stops
+  the boot, because without SMM a guest could rewrite its Secure Boot keys.
+- A kernel, initrd or command line from the host is checked against the hashes
+  in the launch measurement, as in OvmfPkg/AmdSev. The X86 loader reads the
+  command line from the host again after that check, so the generic one is used.
+
+Not reported upstream yet.
+
+--- a/OvmfPkg/OvmfPkgX64.dsc
++++ b/OvmfPkg/OvmfPkgX64.dsc
+@@ -32,6 +32,7 @@
+   DEFINE SECURE_BOOT_ENABLE      = FALSE
+   DEFINE SMM_REQUIRE             = FALSE
+   DEFINE QEMU_PV_VARS            = FALSE
++  DEFINE STATELESS_ENABLE        = FALSE
+   DEFINE STANDALONE_MM_ENABLE    = FALSE
+   DEFINE SOURCE_DEBUG_ENABLE     = FALSE
+   DEFINE CC_MEASUREMENT_ENABLE   = TRUE
+@@ -466,7 +467,11 @@
+   MpInitLib|UefiCpuPkg/Library/MpInitLib/DxeMpInitLib.inf
+   NestedInterruptTplLib|OvmfPkg/Library/NestedInterruptTplLib/NestedInterruptTplLib.inf
+   QemuFwCfgS3Lib|OvmfPkg/Library/QemuFwCfgS3Lib/DxeQemuFwCfgS3LibFwCfg.inf
++!if $(STATELESS_ENABLE) == TRUE
++  QemuLoadImageLib|OvmfPkg/Library/GenericQemuLoadImageLib/GenericQemuLoadImageLib.inf
++!else
+   QemuLoadImageLib|OvmfPkg/Library/X86QemuLoadImageLib/X86QemuLoadImageLib.inf
++!endif
+   TdxMeasurementLib|OvmfPkg/IntelTdx/TdxMeasurementLib/DxeTdxMeasurementLib.inf
+ 
+ [LibraryClasses.common.UEFI_APPLICATION]
+@@ -953,7 +958,11 @@
+   MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
+   OvmfPkg/QemuKernelLoaderFsDxe/QemuKernelLoaderFsDxe.inf {
+     <LibraryClasses>
++!if $(STATELESS_ENABLE) == TRUE
++      NULL|OvmfPkg/AmdSev/BlobVerifierLibSevHashes/BlobVerifierLibSevHashes.inf
++!else
+       NULL|OvmfPkg/Library/BlobVerifierLibNull/BlobVerifierLibNull.inf
++!endif
+   }
+   OvmfPkg/VirtioPciDeviceDxe/VirtioPciDeviceDxe.inf
+   OvmfPkg/Virtio10Dxe/Virtio10.inf
+@@ -1179,7 +1188,9 @@
+   #
+   # Variable driver stack (non-SMM)
+   #
++!if $(STATELESS_ENABLE) == FALSE
+   OvmfPkg/QemuFlashFvbServicesRuntimeDxe/FvbServicesRuntimeDxe.inf
++!endif
+   OvmfPkg/EmuVariableFvbRuntimeDxe/Fvb.inf {
+     <LibraryClasses>
+       PlatformFvbLib|OvmfPkg/Library/EmuVariableFvbLib/EmuVariableFvbLib.inf
+--- a/OvmfPkg/OvmfPkgX64.fdf
++++ b/OvmfPkg/OvmfPkgX64.fdf
+@@ -178,7 +178,7 @@
+   # encrypted region (Since the range has not been marked shared/unencrypted).
+   INF  OvmfPkg/AmdSevDxe/AmdSevDxe.inf
+   INF  OvmfPkg/TdxDxe/TdxDxe.inf
+-!if $(SMM_REQUIRE) == FALSE && $(QEMU_PV_VARS) == FALSE
++!if $(SMM_REQUIRE) == FALSE && $(QEMU_PV_VARS) == FALSE && $(STATELESS_ENABLE) == FALSE
+   INF  OvmfPkg/QemuFlashFvbServicesRuntimeDxe/FvbServicesRuntimeDxe.inf
+ !endif
+ }
+@@ -376,7 +376,9 @@
+ #
+ # Variable driver stack (non-SMM)
+ #
++!if $(STATELESS_ENABLE) == FALSE
+ INF  OvmfPkg/QemuFlashFvbServicesRuntimeDxe/FvbServicesRuntimeDxe.inf
++!endif
+ INF  OvmfPkg/EmuVariableFvbRuntimeDxe/Fvb.inf
+ INF  MdeModulePkg/Universal/FaultTolerantWriteDxe/FaultTolerantWriteDxe.inf
+ INF  MdeModulePkg/Universal/Variable/RuntimeDxe/VariableRuntimeDxe.inf

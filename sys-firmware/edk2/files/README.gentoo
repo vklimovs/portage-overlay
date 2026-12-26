@@ -1,0 +1,29 @@
+The images are in /usr/share/edk2/OvmfX64. libvirt finds them by itself, except
+for OVMF.stateless.fd.
+
+OVMF_CODE_4M.secboot.fd    Secure Boot, for Q35 machines with SMM
+OVMF_CODE_4M.fd            no Secure Boot, boots anything
+OVMF_VARS_4M.fd            empty variable store for both
+OVMF_VARS_4M.secboot.fd    the same, with the keys of Microsoft and Red Hat
+OVMF.stateless.fd          for SEV, SEV-ES and SEV-SNP guests, without keys
+OVMF.stateless.secboot.fd  the same, with the keys of Microsoft and Red Hat
+
+USE=minimal does not install the two files with keys. With Secure Boot on, only
+signed option ROMs run, unlike in ::gentoo's images.
+
+Give each confidential guest its own keys, which its launch measurement then
+covers. The tool is in app-emulation/virt-firmware:
+
+virt-fw-vars --input OVMF.stateless.fd --output guest.fd --secure-boot \
+	--set-pk <guid> pk.pem --add-kek <guid> kek.pem --add-db <guid> db.pem
+
+The stateless images refuse a kernel from the host unless kernelHashes is on.
+
+A guest made with ::gentoo's edk2 names files that are not here, and does not
+start. Convert its 4 MiB variable store (a 2 MiB one does not fit):
+
+qemu-img convert -O raw guest_VARS.qcow2 guest_VARS.fd
+
+Then use "virsh edit" to delete the loader line, and to leave nothing but the
+new path in the nvram line. libvirt takes no internal snapshot of a running
+guest with a raw store.

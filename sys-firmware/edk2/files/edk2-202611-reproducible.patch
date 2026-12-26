@@ -1,0 +1,73 @@
+Make the build independent of its directory and job count.
+
+GenFw stores the path of its input in each module. A release build zeroes the
+text later, but the room it took still depends on the length of the path.
+Proposed in https://github.com/tianocore/edk2/pull/2176 and 3871, not merged.
+
+The build tools take the size of an overridden string from its default or from
+its value, depending on which process gets there first. State it instead, as
+pull request 13124 still leaves it to chance.
+https://github.com/tianocore/edk2/issues/11128
+
+--- a/BaseTools/Source/C/GenFw/Elf64Convert.c
++++ b/BaseTools/Source/C/GenFw/Elf64Convert.c
+@@ -148,6 +148,21 @@
+ STATIC UINT32      mExportSymNum;
+ STATIC CHAR8       mExportSymName[PRM_MODULE_EXPORT_SYMBOL_NUM][PRM_HANDLER_NAME_MAXIMUM_LENGTH];
+ 
++//
++// The file name of the input, without the directories of the build host.
++//
++STATIC
++CONST CHAR8 *
++ImageBaseName (
++  VOID
++  )
++{
++  CONST CHAR8  *Slash;
++
++  Slash = strrchr (mInImageName, '/');
++  return (Slash == NULL) ? mInImageName : Slash + 1;
++}
++
+ //
+ // Initialization Function
+ //
+@@ -1016,7 +1031,7 @@
+   }
+   mCoffOffset = mDebugOffset + sizeof(EFI_IMAGE_DEBUG_DIRECTORY_ENTRY) +
+                 sizeof(EFI_IMAGE_DEBUG_CODEVIEW_NB10_ENTRY) +
+-                strlen(mInImageName) + 1;
++                strlen(ImageBaseName ()) + 1;
+ 
+   //
+   // Add more space in the .debug data region for the DllCharacteristicsEx
+@@ -2449,7 +2464,7 @@
+   EFI_IMAGE_DEBUG_CODEVIEW_NB10_ENTRY         *Nb10;
+   EFI_IMAGE_DEBUG_EX_DLLCHARACTERISTICS_ENTRY *DllEntry;
+ 
+-  Len = strlen(mInImageName) + 1;
++  Len = strlen(ImageBaseName ()) + 1;
+ 
+   NtHdr = (EFI_IMAGE_OPTIONAL_HEADER_UNION *)(mCoffFile + mNtHdrOffset);
+   DataDir = &NtHdr->Pe32Plus.OptionalHeader.DataDirectory[EFI_IMAGE_DIRECTORY_ENTRY_DEBUG];
+@@ -2482,7 +2497,7 @@
+ 
+   Nb10 = (EFI_IMAGE_DEBUG_CODEVIEW_NB10_ENTRY*)(Dir + 1);
+   Nb10->Signature = CODEVIEW_SIGNATURE_NB10;
+-  strcpy ((char *)(Nb10 + 1), mInImageName);
++  strcpy ((char *)(Nb10 + 1), ImageBaseName ());
+ }
+ 
+ STATIC
+--- a/OvmfPkg/Include/Dsc/NetworkComponents.dsc.inc
++++ b/OvmfPkg/Include/Dsc/NetworkComponents.dsc.inc
+@@ -49,7 +49,7 @@
+       <PcdsFixedAtBuild>
+         gUefiOvmfPkgTokenSpaceGuid.PcdEntryPointOverrideFwCfgVarName|"opt/org.tianocore/ISCSISupport"
+         !if $(NETWORK_ISCSI_DEFAULT_ENABLE) == FALSE
+-          gUefiOvmfPkgTokenSpaceGuid.PcdEntryPointOverrideDefaultValue|"no"
++          gUefiOvmfPkgTokenSpaceGuid.PcdEntryPointOverrideDefaultValue|"no"|VOID*|4
+         !endif
+     }
+   !endif

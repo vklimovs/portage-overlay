@@ -1,0 +1,159 @@
+Add a switch for a minimal set of drivers.
+
+MINIMAL_ENABLE leaves out each driver that a guest does not need if it has
+virtio-blk disks, virtio-gpu video, PS/2 input and a serial console.
+
+Not proposed upstream yet.
+
+--- a/OvmfPkg/OvmfPkgX64.dsc
++++ b/OvmfPkg/OvmfPkgX64.dsc
+@@ -62,6 +62,12 @@
+   #
+ !include OvmfPkg/Include/Dsc/OvmfOptHwDefines.dsc.inc
+ 
++  #
++  # Leave out each driver that a guest does not need if it has virtio-blk disks,
++  # virtio-gpu video, PS/2 input and a serial console.
++  #
++  DEFINE MINIMAL_ENABLE          = FALSE
++
+   #
+   # Flash size selection. Setting FD_SIZE_IN_KB on the command line directly to
+   # one of the supported values, in place of any of the convenience macros, is
+@@ -888,7 +894,9 @@
+ !include OvmfPkg/Include/Dsc/OvmfTpmSecurityStub.dsc.inc
+   }
+ 
++!if $(MINIMAL_ENABLE) == FALSE
+   MdeModulePkg/Universal/EbcDxe/EbcDxe.inf
++!endif
+   UefiCpuPkg/CpuIo2Dxe/CpuIo2Dxe.inf
+ 
+   UefiCpuPkg/CpuDxe/CpuDxe.inf {
+@@ -950,9 +958,13 @@
+   OvmfPkg/VirtioPciDeviceDxe/VirtioPciDeviceDxe.inf
+   OvmfPkg/Virtio10Dxe/Virtio10.inf
+   OvmfPkg/VirtioBlkDxe/VirtioBlk.inf
++!if $(MINIMAL_ENABLE) == FALSE
+   OvmfPkg/VirtioScsiDxe/VirtioScsi.inf
++!endif
+   OvmfPkg/VirtioSerialDxe/VirtioSerial.inf
++!if $(MINIMAL_ENABLE) == FALSE
+   OvmfPkg/VirtioInputDxe/VirtioInput.inf
++!endif
+   MdeModulePkg/Universal/WatchdogTimerDxe/WatchdogTimer.inf
+   MdeModulePkg/Universal/TimestampDxe/TimestampDxe.inf
+   MdeModulePkg/Universal/MonotonicCounterRuntimeDxe/MonotonicCounterRuntimeDxe.inf
+@@ -974,9 +986,12 @@
+   }
+   MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
+   MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
++!if $(MINIMAL_ENABLE) == FALSE
+   MdeModulePkg/Universal/Disk/RamDiskDxe/RamDiskDxe.inf
++!endif
+   MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
+   FatPkg/EnhancedFatDxe/Fat.inf
++!if $(MINIMAL_ENABLE) == FALSE
+   MdeModulePkg/Universal/Disk/UdfDxe/UdfDxe.inf
+   OvmfPkg/VirtioFsDxe/VirtioFsDxe.inf
+   MdeModulePkg/Bus/Scsi/ScsiBusDxe/ScsiBusDxe.inf
+@@ -986,13 +1001,16 @@
+   MdeModulePkg/Bus/Ata/AtaBusDxe/AtaBusDxe.inf
+   MdeModulePkg/Bus/Pci/NvmExpressDxe/NvmExpressDxe.inf
+   MdeModulePkg/Bus/Pci/CxlDxe/CxlDxe.inf
++!endif
+   MdeModulePkg/Universal/HiiDatabaseDxe/HiiDatabaseDxe.inf
+   MdeModulePkg/Universal/SetupBrowserDxe/SetupBrowserDxe.inf
+   MdeModulePkg/Universal/DisplayEngineDxe/DisplayEngineDxe.inf
+   MdeModulePkg/Universal/Acpi/S3SaveStateDxe/S3SaveStateDxe.inf
+ 
++!if $(MINIMAL_ENABLE) == FALSE
+   OvmfPkg/QemuVideoDxe/QemuVideoDxe.inf
+   OvmfPkg/QemuRamfbDxe/QemuRamfbDxe.inf
++!endif
+   OvmfPkg/VirtioGpuDxe/VirtioGpu.inf
+   OvmfPkg/VirtHstiDxe/VirtHstiDxe.inf
+ 
+@@ -1035,7 +1053,9 @@
+   #
+ !include NetworkPkg/NetworkComponents.dsc.inc
+ !include OvmfPkg/Include/Dsc/NetworkComponents.dsc.inc
++!if $(MINIMAL_ENABLE) == FALSE
+ !include OvmfPkg/Include/Dsc/UsbComponents.dsc.inc
++!endif
+ !include OvmfPkg/Include/Dsc/ShellComponents.dsc.inc
+ !include OvmfPkg/Include/Dsc/MorLock.dsc.inc
+ !include OvmfPkg/Include/Dsc/OvmfRngComponents.dsc.inc
+--- a/OvmfPkg/OvmfPkgX64.fdf
++++ b/OvmfPkg/OvmfPkgX64.fdf
+@@ -194,7 +194,9 @@
+ 
+ INF  MdeModulePkg/Core/RuntimeDxe/RuntimeDxe.inf
+ INF  MdeModulePkg/Universal/SecurityStubDxe/SecurityStubDxe.inf
++!if $(MINIMAL_ENABLE) == FALSE
+ INF  MdeModulePkg/Universal/EbcDxe/EbcDxe.inf
++!endif
+ INF  UefiCpuPkg/CpuIo2Dxe/CpuIo2Dxe.inf
+ 
+ INF  UefiCpuPkg/CpuDxe/CpuDxe.inf
+@@ -212,9 +214,13 @@
+ INF  OvmfPkg/VirtioPciDeviceDxe/VirtioPciDeviceDxe.inf
+ INF  OvmfPkg/Virtio10Dxe/Virtio10.inf
+ INF  OvmfPkg/VirtioBlkDxe/VirtioBlk.inf
++!if $(MINIMAL_ENABLE) == FALSE
+ INF  OvmfPkg/VirtioScsiDxe/VirtioScsi.inf
++!endif
+ INF  OvmfPkg/VirtioSerialDxe/VirtioSerial.inf
++!if $(MINIMAL_ENABLE) == FALSE
+ INF  OvmfPkg/VirtioInputDxe/VirtioInput.inf
++!endif
+ 
+ !if $(SECURE_BOOT_ENABLE) == TRUE
+   INF  SecurityPkg/VariableAuthenticated/SecureBootConfigDxe/SecureBootConfigDxe.inf
+@@ -237,8 +243,11 @@
+ INF  MdeModulePkg/Universal/DevicePathDxe/DevicePathDxe.inf
+ INF  MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
+ INF  MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
++!if $(MINIMAL_ENABLE) == FALSE
+ INF  MdeModulePkg/Universal/Disk/RamDiskDxe/RamDiskDxe.inf
++!endif
+ INF  MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
++!if $(MINIMAL_ENABLE) == FALSE
+ INF  MdeModulePkg/Bus/Scsi/ScsiBusDxe/ScsiBusDxe.inf
+ INF  MdeModulePkg/Bus/Scsi/ScsiDiskDxe/ScsiDiskDxe.inf
+ INF  MdeModulePkg/Bus/Pci/SataControllerDxe/SataControllerDxe.inf
+@@ -246,6 +255,7 @@
+ INF  MdeModulePkg/Bus/Ata/AtaBusDxe/AtaBusDxe.inf
+ INF  MdeModulePkg/Bus/Pci/NvmExpressDxe/NvmExpressDxe.inf
+ INF  MdeModulePkg/Bus/Pci/CxlDxe/CxlDxe.inf
++!endif
+ INF  MdeModulePkg/Universal/HiiDatabaseDxe/HiiDatabaseDxe.inf
+ INF  MdeModulePkg/Universal/SetupBrowserDxe/SetupBrowserDxe.inf
+ INF  MdeModulePkg/Universal/DisplayEngineDxe/DisplayEngineDxe.inf
+@@ -268,8 +278,10 @@
+ INF  MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
+ 
+ INF  FatPkg/EnhancedFatDxe/Fat.inf
++!if $(MINIMAL_ENABLE) == FALSE
+ INF  MdeModulePkg/Universal/Disk/UdfDxe/UdfDxe.inf
+ INF  OvmfPkg/VirtioFsDxe/VirtioFsDxe.inf
++!endif
+ 
+ INF MdeModulePkg/Logo/LogoDxe.inf
+ 
+@@ -298,6 +310,7 @@
+ #
+ # Usb Support
+ #
++!if $(MINIMAL_ENABLE) == FALSE
+ INF  MdeModulePkg/Bus/Pci/UhciDxe/UhciDxe.inf
+ INF  MdeModulePkg/Bus/Pci/EhciDxe/EhciDxe.inf
+ INF  MdeModulePkg/Bus/Pci/XhciDxe/XhciDxe.inf
+@@ -307,6 +320,7 @@
+ 
+ INF  OvmfPkg/QemuVideoDxe/QemuVideoDxe.inf
+ INF  OvmfPkg/QemuRamfbDxe/QemuRamfbDxe.inf
++!endif
+ INF  OvmfPkg/VirtioGpuDxe/VirtioGpu.inf
+ INF  OvmfPkg/PlatformDxe/Platform.inf
+ INF  OvmfPkg/AmdSevDxe/AmdSevDxe.inf

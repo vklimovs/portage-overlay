@@ -1,0 +1,84 @@
+Make the X64 build's stack protector work.
+
+OvmfPkgX64.dsc names its own entry point libraries, which override the ones that
+randomise the stack cookie under CUSTOM_STACK_CHECK_LIB=DYNAMIC. Upstream's
+30547859f2 dropped the driver and application lines from OvmfPkgIa32X64.dsc
+only, and left the DXE core on its build-time cookie in both. The library that
+lets fw_cfg turn a driver off has an entry point of its own, which now also
+starts in the code that randomises the cookie. Only X64 with GCC is covered,
+which is all that the ebuild builds.
+
+-fstack-protector covers only functions with a character array of 8 bytes or
+more. -strong covers every function with a local array or an address taken.
+
+Not reported upstream yet.
+
+--- a/BaseTools/Conf/tools_def.template
++++ b/BaseTools/Conf/tools_def.template
+@@ -587,7 +587,7 @@
+ *_*_*_DTC_PATH                     = DEF(DTC_BIN)
+ 
+ # Because LOONGARCH64 supports global stack protector guard by default, it does not support the parameter -mstack-protector-guard=global, and this parameter will be supported in GCC17. So set that on every thing except LOONGARCH64.
+-DEFINE GCC_ALL_CC_COMMON               = -g -Os -fshort-wchar -fno-builtin -fno-strict-aliasing -Wall -Wno-array-bounds -include AutoGen.h -fno-common -fstack-protector ENV(EXTRA_CC_FLAGS)
++DEFINE GCC_ALL_CC_COMMON               = -g -Os -fshort-wchar -fno-builtin -fno-strict-aliasing -Wall -Wno-array-bounds -include AutoGen.h -fno-common -fstack-protector-strong ENV(EXTRA_CC_FLAGS)
+ DEFINE GCC_IA32_X64_CC_FLAGS           = -mstack-protector-guard=global
+ DEFINE GCC_LOONGARCH64_CC_FLAGS        = DEF(GCC_ALL_CC_COMMON) -mabi=lp64d -fno-asynchronous-unwind-tables -Wno-address -fno-short-enums -fsigned-char -ffunction-sections -fdata-sections -march=loongarch64 -mno-memcpy -Werror -Wno-maybe-uninitialized -Wno-stringop-overflow -Wno-pointer-to-int-cast -no-pie -mno-explicit-relocs -mno-relax
+ DEFINE GCC_AARCH64_CC_COMMON           = DEF(GCC_ALL_CC_COMMON) -mlittle-endian -fno-short-enums -fverbose-asm -funsigned-char  -ffunction-sections -fdata-sections -Wno-address -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-pic -fno-pie -ffixed-x18 -mstack-protector-guard=global
+--- a/OvmfPkg/OvmfPkgX64.dsc
++++ b/OvmfPkg/OvmfPkgX64.dsc
+@@ -193,8 +193,6 @@
+   UefiLib|MdePkg/Library/UefiLib/UefiLib.inf
+   UefiBootServicesTableLib|MdePkg/Library/UefiBootServicesTableLib/UefiBootServicesTableLib.inf
+   UefiRuntimeServicesTableLib|MdePkg/Library/UefiRuntimeServicesTableLib/UefiRuntimeServicesTableLib.inf
+-  UefiDriverEntryPoint|MdePkg/Library/UefiDriverEntryPoint/UefiDriverEntryPoint.inf
+-  UefiApplicationEntryPoint|MdePkg/Library/UefiApplicationEntryPoint/UefiApplicationEntryPoint.inf
+   DevicePathLib|MdePkg/Library/UefiDevicePathLibDevicePathProtocol/UefiDevicePathLibDevicePathProtocol.inf
+   NvVarsFileLib|OvmfPkg/Library/NvVarsFileLib/NvVarsFileLib.inf
+   FileHandleLib|MdePkg/Library/UefiFileHandleLib/UefiFileHandleLib.inf
+@@ -376,7 +374,6 @@
+ 
+ [LibraryClasses.common.DXE_CORE]
+   HobLib|MdePkg/Library/DxeCoreHobLib/DxeCoreHobLib.inf
+-  DxeCoreEntryPoint|MdePkg/Library/DxeCoreEntryPoint/DxeCoreEntryPoint.inf
+   MemoryAllocationLib|MdeModulePkg/Library/DxeCoreMemoryAllocationLib/DxeCoreMemoryAllocationLib.inf
+   ReportStatusCodeLib|MdeModulePkg/Library/DxeReportStatusCodeLib/DxeReportStatusCodeLib.inf
+ !ifdef $(DEBUG_ON_SERIAL_PORT)
+@@ -396,7 +393,6 @@
+   TimerLib|OvmfPkg/Library/AcpiTimerLib/DxeAcpiTimerLib.inf
+   ResetSystemLib|OvmfPkg/Library/ResetSystemLib/DxeResetSystemLib.inf
+   HobLib|MdePkg/Library/DxeHobLib/DxeHobLib.inf
+-  DxeCoreEntryPoint|MdePkg/Library/DxeCoreEntryPoint/DxeCoreEntryPoint.inf
+   MemoryAllocationLib|MdePkg/Library/UefiMemoryAllocationLib/UefiMemoryAllocationLib.inf
+   ReportStatusCodeLib|MdeModulePkg/Library/RuntimeDxeReportStatusCodeLib/RuntimeDxeReportStatusCodeLib.inf
+ !ifdef $(DEBUG_ON_SERIAL_PORT)
+@@ -421,7 +417,6 @@
+   TimerLib|OvmfPkg/Library/AcpiTimerLib/DxeAcpiTimerLib.inf
+   ResetSystemLib|OvmfPkg/Library/ResetSystemLib/DxeResetSystemLib.inf
+   HobLib|MdePkg/Library/DxeHobLib/DxeHobLib.inf
+-  DxeCoreEntryPoint|MdePkg/Library/DxeCoreEntryPoint/DxeCoreEntryPoint.inf
+   MemoryAllocationLib|MdePkg/Library/UefiMemoryAllocationLib/UefiMemoryAllocationLib.inf
+   ReportStatusCodeLib|MdeModulePkg/Library/DxeReportStatusCodeLib/DxeReportStatusCodeLib.inf
+ !ifdef $(DEBUG_ON_SERIAL_PORT)
+--- a/OvmfPkg/Library/UefiDriverEntryPointFwCfgOverrideLib/UefiDriverEntryPointFwCfgOverrideLib.c
++++ b/OvmfPkg/Library/UefiDriverEntryPointFwCfgOverrideLib/UefiDriverEntryPointFwCfgOverrideLib.c
+@@ -78,7 +78,7 @@
+ **/
+ EFI_STATUS
+ EFIAPI
+-_ModuleEntryPoint (
++_CModuleEntryPoint (
+   IN EFI_HANDLE        ImageHandle,
+   IN EFI_SYSTEM_TABLE  *SystemTable
+   )
+--- a/OvmfPkg/Library/UefiDriverEntryPointFwCfgOverrideLib/UefiDriverEntryPointFwCfgOverrideLib.inf
++++ b/OvmfPkg/Library/UefiDriverEntryPointFwCfgOverrideLib/UefiDriverEntryPointFwCfgOverrideLib.inf
+@@ -22,6 +22,9 @@
+ [Sources]
+   UefiDriverEntryPointFwCfgOverrideLib.c
+ 
++[Sources.X64]
++  ../../../MdePkg/Library/DynamicStackCookieEntryPointLib/X64/DynamicCookieGcc.nasm | GCC
++
+ [Packages]
+   MdePkg/MdePkg.dec
+   OvmfPkg/OvmfPkg.dec
