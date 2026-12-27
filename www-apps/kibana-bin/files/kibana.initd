@@ -16,7 +16,7 @@ command_background="true"
 command_user="${KIBANA_USER}"
 error_log="${KIBANA_LOG_DIR}/kibana.err"
 output_log="${KIBANA_LOG_DIR}/kibana.log"
-retry="60"
+retry="TERM/60/KILL/5"
 
 depend() {
 	use net dns
