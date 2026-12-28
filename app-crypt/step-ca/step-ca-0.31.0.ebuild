@@ -65,7 +65,7 @@ src_test() {
 src_install() {
 	dobin step-ca
 	einstalldocs
-	newinitd "${FILESDIR}/${PN}.initd" "${PN}"
-	newconfd "${FILESDIR}/${PN}.confd" "${PN}"
+	newinitd "${FILESDIR}"/step-ca.initd step-ca
+	newconfd "${FILESDIR}"/step-ca.confd step-ca
 	systemd_dounit systemd/step-ca.service
 }
