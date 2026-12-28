@@ -45,6 +45,6 @@ src_install() {
 
 	insinto /etc
 	newins smcroute.conf smcroute.conf.example
-	newinitd "${FILESDIR}/${PN}.initd" smcrouted
+	newinitd "${FILESDIR}"/smcrouted.initd smcrouted
 	systemd_dounit smcroute.service
 }
