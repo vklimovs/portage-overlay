@@ -90,7 +90,8 @@ differently.
 
 | | |
 | --- | --- |
-| Copyright header | Exact copy of the live `header.txt` (`# Copyright <current year> Gentoo Authors`), not `skel.ebuild`'s `1999-YYYY`. |
+| Copyright header, ebuilds | Exact copy of the live `header.txt` (`# Copyright <current year> Gentoo Authors`), not `skel.ebuild`'s `1999-YYYY`. |
+| Init and conf.d files | `files/<service>.initd` and `files/<service>.confd`, named for the installed service, never for a revision. An init script opens with the shebang, the copyright and licence lines and a blank line. Its years run from the file's creation to its last change, as pkgdev writes them, and a copy keeps ::gentoo's first year. A conf.d file takes no header. The init script is installed first, with the name written out: `newinitd "${FILESDIR}"/<service>.initd <service>`. |
 | Comments | Ultra-terse, two kinds only. A *why*: the reasoning behind a constraint a reader could not infer (a pin, a CVE ID, an upstream issue gating a workaround, a gated automagic dependency). A *gotcha*: behavior neither upstream's docs nor the failure would reveal, like a cmake variable that is silently a no-op. Never a restatement of what the line does, never the obvious. Vendor-tarball recipes are instructional, neither kind. Ordinary sentences, not fragments joined by semicolons. |
 | `LICENSE` | The main software's licence only, departing from [PG0704](https://projects.gentoo.org/qa/policy-guide/other-metadata.html): vendored code, bundled assets and embedded data are not listed, except a library compiled in because the system's cannot be linked (edk2's OpenSSL). Ebuilds older than this rule still list them. |
 | `SLOT` | Literal (`SLOT="0/0.18.5"`, never `0/$(ver_cut 1-3)`): package-manager metadata is written out, not computed. |
@@ -213,8 +214,9 @@ reliably draws read timeouts from a throttling mirror.
 - **grafana-bin** — a copy of ::gentoo's ebuild in which 13's bundled plugins,
   which hold the core datasources, load: they are executable, unmodified and
   linked where the wrapper looks. It also installs `/etc/grafana/provisioning`
-  and lists the plugins' open licences. It otherwise keeps ::gentoo's text to
-  stay diffable, and goes once the plugins load with ::gentoo's.
+  and lists the plugins' open licences. Its init and conf.d files follow
+  Conventions. It otherwise keeps ::gentoo's text to stay diffable, and goes
+  once the plugins load with ::gentoo's.
 - **edk2** — a hardened OVMF for x86-64 alone, built from upstream's release
   tarball and OpenSSL's. It replaces `::gentoo`'s package and leaves out part of
   it: the other architectures, the 2 MiB, qcow2 and `qemuvars` images, and
