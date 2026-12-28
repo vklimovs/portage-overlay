@@ -71,6 +71,6 @@ src_install() {
 	docinto examples
 	dodoc -r internal/config/samples
 
-	newinitd "${FILESDIR}/${PN}.initd" "${PN}"
+	newinitd "${FILESDIR}"/zrepl.initd zrepl
 	systemd_dounit dist/systemd/zrepl.service
 }
