@@ -74,8 +74,8 @@ src_install() {
 	fperms 0750 /etc/${PN}
 	fperms 0640 /etc/${PN}/config.yml
 
-	newinitd "${FILESDIR}/${PN}.initd" "${PN}"
-	newconfd "${FILESDIR}/${PN}.confd" "${PN}"
+	newinitd "${FILESDIR}"/dnscollector.initd dnscollector
+	newconfd "${FILESDIR}"/dnscollector.confd dnscollector
 
 	keepdir /var/log/${PN}
 	fowners ${PN}:${PN} /var/log/${PN}

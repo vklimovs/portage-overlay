@@ -1,5 +1,3 @@
-# shellcheck shell=sh disable=SC2034
-
 #cfgfile="/etc/dnscollector/config.yml"
 
 # Capabilities for the wire sniffers.
