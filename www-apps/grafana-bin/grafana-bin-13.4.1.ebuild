@@ -72,8 +72,8 @@ src_install() {
 	doins -r conf/provisioning/{access-control,alerting,dashboards,datasources}
 	doins -r conf/provisioning/plugins
 
-	newconfd "${FILESDIR}"/grafana-r1.confd grafana
-	newinitd "${FILESDIR}"/grafana.initd2 grafana
+	newinitd "${FILESDIR}"/grafana.initd grafana
+	newconfd "${FILESDIR}"/grafana.confd grafana
 	systemd_newunit "${FILESDIR}"/grafana.service grafana.service
 
 	keepdir /var/{lib,log}/grafana
