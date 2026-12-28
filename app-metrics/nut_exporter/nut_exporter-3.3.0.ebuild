@@ -56,6 +56,6 @@ src_install() {
 	docinto dashboard
 	dodoc dashboard/dashboard.json
 
-	newinitd "${FILESDIR}/${PN}.initd" "${PN}"
-	newconfd "${FILESDIR}/${PN}.confd" "${PN}"
+	newinitd "${FILESDIR}"/nut_exporter.initd nut_exporter
+	newconfd "${FILESDIR}"/nut_exporter.confd nut_exporter
 }
