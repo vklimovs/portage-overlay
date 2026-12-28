@@ -63,8 +63,8 @@ src_install() {
 
 	dodoc filebeat/${PN}.reference.yml
 
-	newconfd "${FILESDIR}"/${PN}.confd ${PN}
-	newinitd "${FILESDIR}"/${PN}.initd ${PN}
+	newinitd "${FILESDIR}"/filebeat.initd filebeat
+	newconfd "${FILESDIR}"/filebeat.confd filebeat
 	systemd_dounit "${FILESDIR}"/${PN}.service
 
 	diropts -m 0750
