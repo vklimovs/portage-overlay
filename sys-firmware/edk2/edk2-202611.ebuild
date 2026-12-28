@@ -132,6 +132,7 @@ src_compile() {
 	local -x CC=${CHOST}-gcc GCC_BIN=${CHOST}-
 	# SEV-ES and SNP guests decode each access to device memory, and know only
 	# moves. GCC 16 folds such a load into a compare.
+	# https://github.com/tianocore/edk2/issues/13823
 	local -x EXTRA_CC_FLAGS=$(test-flags-CC -fno-fuse-ops-with-volatile-access)
 	. ./edksetup.sh || die
 

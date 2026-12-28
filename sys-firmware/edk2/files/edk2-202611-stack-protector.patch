@@ -11,7 +11,7 @@ which is all that the ebuild builds.
 -fstack-protector covers only functions with a character array of 8 bytes or
 more. -strong covers every function with a local array or an address taken.
 
-Not reported upstream yet.
+Upstream: https://github.com/tianocore/edk2/pull/13824
 
 --- a/BaseTools/Conf/tools_def.template
 +++ b/BaseTools/Conf/tools_def.template

@@ -3,10 +3,11 @@ Make the build independent of its directory and job count.
 GenFw stores the path of its input in each module. A release build zeroes the
 text later, but the room it took still depends on the length of the path.
 Proposed in https://github.com/tianocore/edk2/pull/2176 and 3871, not merged.
+Upstream: https://github.com/tianocore/edk2/pull/13825.
 
 The build tools take the size of an overridden string from its default or from
-its value, depending on which process gets there first. State it instead, as
-pull request 13124 still leaves it to chance.
+its value, depending on which process gets there first. State it instead;
+pull request 13124 fixes the race upstream and had not merged yet.
 https://github.com/tianocore/edk2/issues/11128
 
 --- a/BaseTools/Source/C/GenFw/Elf64Convert.c
