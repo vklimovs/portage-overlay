@@ -1,7 +1,6 @@
 #!/sbin/openrc-run
-# Copyright 2026 Gentoo Authors
+# Copyright 2016-2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
-# shellcheck shell=sh
 
 CONFFILE="/etc/nfsen/nfsen.conf"
 
@@ -14,7 +13,8 @@ checkconfig() {
 
 get_config() {
 	checkconfig || return 1
-	sed -n -e 's:^[ \t]*'"${1}"'[ \t]*=[ \t ]*\"\([^#]\+\).*\";:\1:p' "${CONFFILE}"
+	sed -n -e 's:^[ \t]*'"${1}"'[ \t]*=[ \t ]*\"\([^#]\+\).*\";:\1:p' \
+		"${CONFFILE}"
 }
 
 depend() {

@@ -99,7 +99,7 @@ src_install() {
 
 	dobin bin/nfsen bin/nfsend
 
-	newinitd "${FILESDIR}"/"${PN}".initd nfsen
+	newinitd "${FILESDIR}"/nfsen.initd nfsen
 
 	doenvd "${FILESDIR}"/50nfsen
 
