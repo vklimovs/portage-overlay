@@ -98,8 +98,8 @@ src_install() {
 	# The admin's 99-* files sort after it, so a higher value of theirs stays.
 	newins "${FILESDIR}"/${PN}.sysctl 90-${PN}.conf
 
-	newconfd "${FILESDIR}"/${PN}.confd ${PN}
-	newinitd "${FILESDIR}"/${PN}.initd ${PN}
+	newinitd "${FILESDIR}"/elasticsearch.initd elasticsearch
+	newconfd "${FILESDIR}"/elasticsearch.confd elasticsearch
 
 	systemd_dounit "${FILESDIR}"/${PN}.service
 	# Not keepdir, as a placeholder in path.data reads as a node that has run.
