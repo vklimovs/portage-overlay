@@ -335,7 +335,7 @@ src_install() {
 		dosym -r /var/spool/"${PN}"/zeekctl-config.sh \
 			/usr/share/zeekctl/scripts/zeekctl-config.sh
 
-		newinitd "${FILESDIR}"/${PN}.initd ${PN}
+		newinitd "${FILESDIR}"/zeek.initd zeek
 
 		if use cron; then
 			insinto /etc/cron.d

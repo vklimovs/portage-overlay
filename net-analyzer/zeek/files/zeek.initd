@@ -1,6 +1,7 @@
 #!/sbin/openrc-run
 # Copyright 2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
+
 # zeekctl deploys the cluster that /etc/zeek/node.cfg defines.
 
 description="Zeek Network Security Monitor (zeekctl-managed)"
