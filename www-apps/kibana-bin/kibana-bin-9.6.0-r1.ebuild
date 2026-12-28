@@ -84,8 +84,8 @@ src_install() {
 	insinto /etc/logrotate.d
 	newins "${FILESDIR}"/${MY_PN}.logrotate ${MY_PN}
 
-	newconfd "${FILESDIR}"/${MY_PN}.confd ${MY_PN}
-	newinitd "${FILESDIR}"/${MY_PN}.initd ${MY_PN}
+	newinitd "${FILESDIR}"/kibana.initd kibana
+	newconfd "${FILESDIR}"/kibana.confd kibana
 	systemd_dounit "${FILESDIR}"/${MY_PN}.service
 
 	diropts -o ${MY_PN} -g ${MY_PN} -m 0750
