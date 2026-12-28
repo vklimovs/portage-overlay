@@ -47,6 +47,6 @@ python_install() {
 
 python_install_all() {
 	distutils-r1_python_install_all
-	newinitd "${FILESDIR}/${PN}.initd" "${PN}"
+	newinitd "${FILESDIR}"/ifstate.initd ifstate
 	keepdir /etc/ifstate
 }
