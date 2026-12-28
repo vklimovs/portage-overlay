@@ -1,3 +1,2 @@
-# shellcheck shell=sh disable=SC2034
 # Arguments for ipmi_exporter, see `ipmi_exporter --help`.
 command_args=""

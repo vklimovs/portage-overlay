@@ -59,6 +59,6 @@ src_install() {
 	dobin "${PN}"
 	einstalldocs
 
-	newinitd "${FILESDIR}/${PN}.initd" "${PN}"
-	newconfd "${FILESDIR}/${PN}.confd" "${PN}"
+	newinitd "${FILESDIR}"/ipmi_exporter.initd ipmi_exporter
+	newconfd "${FILESDIR}"/ipmi_exporter.confd ipmi_exporter
 }
