@@ -1,11 +1,11 @@
-# Copyright 2026 Gentoo Authors
+# Copyright 2027 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
 EAPI=8
 
 ROCM_VERSION="6.3"
 
-inherit cmake cuda rocm linux-info
+inherit cmake cuda rocm linux-info toolchain-funcs
 
 DESCRIPTION="Port of Facebook's LLaMA model in C/C++"
 HOMEPAGE="https://github.com/ggml-org/llama.cpp"
@@ -23,10 +23,7 @@ else
 	KEYWORDS="~amd64"
 fi
 
-# llama.cpp itself
 LICENSE="MIT"
-# Third-party code copied into the tree
-LICENSE+=" public-domain Unlicense"
 SLOT="0"
 IUSE="blis cpu_flags_x86_avx cpu_flags_x86_avx2 cpu_flags_x86_bmi2
 	cpu_flags_x86_f16c cpu_flags_x86_fma3 cpu_flags_x86_sse4_2 cuda flexiblas
@@ -44,16 +41,17 @@ REQUIRED_USE="
 # The tokenizer tests git-clone vocab models from HuggingFace.
 RESTRICT="test"
 
+# hipcc is a clang, so USE=rocm links LLVM's OpenMP runtime, not GCC's.
 CDEPEND="
 	blis? ( sci-libs/blis:= )
 	cuda? ( dev-util/nvidia-cuda-toolkit:= )
 	flexiblas? ( sci-libs/flexiblas:= )
 	openblas? ( sci-libs/openblas:= )
-	openmp? ( llvm-runtimes/openmp:= )
 	openssl? ( dev-libs/openssl:= )
 	rocm? (
 		>=dev-util/hip-${ROCM_VERSION}:=
 		>=sci-libs/hipBLAS-${ROCM_VERSION}:=[${ROCM_USEDEP}]
+		openmp? ( llvm-runtimes/openmp:= )
 	)
 "
 DEPEND="${CDEPEND}
@@ -67,7 +65,13 @@ PATCHES=(
 	"${FILESDIR}/${PN}-0_pre9012-blas-ld.patch"
 )
 
+pkg_pretend() {
+	[[ ${MERGE_TYPE} != binary ]] && use openmp && tc-check-openmp
+}
+
 pkg_setup() {
+	[[ ${MERGE_TYPE} != binary ]] && use openmp && tc-check-openmp
+
 	if use rocm; then
 		linux-info_pkg_setup
 		if linux-info_get_any_version && linux_config_exists; then
@@ -86,7 +90,7 @@ src_prepare() {
 src_configure() {
 	local mycmakeargs=(
 		# N of the bN tag on the release commit, otherwise 0 without git.
-		-DLLAMA_BUILD_NUMBER=13368
+		-DLLAMA_BUILD_NUMBER=13865
 		# Otherwise the version, llama.pc and CMake config get a -dev suffix.
 		-DLLAMA_BUILD_IS_DEV=OFF
 		-DCMAKE_INSTALL_LIBDIR="${EPREFIX}/usr/$(get_libdir)/llama.cpp"
