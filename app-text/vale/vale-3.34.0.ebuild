@@ -1,4 +1,4 @@
-# Copyright 2026 Gentoo Authors
+# Copyright 2027 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
 EAPI=8
@@ -34,21 +34,14 @@ SRC_URI="
 	)
 "
 
-# vale itself and the code it ports or copies
-LICENSE="Apache-2.0 BSD BSD-2 MIT public-domain Unicode-3.0"
-# Vendored package licenses
-LICENSE+=" Apache-2.0 BSD BSD-2 MIT Unicode-3.0"
-# Embedded en_US dictionary (SCOWL en_US-large)
-LICENSE+=" Ispell myspell-en_CA-KevinAtkinson Princeton public-domain"
-# Training data of prose's embedded English tagger model
-LICENSE+=" Apache-2.0 BSD CC-BY-4.0 CC-BY-SA-4.0 MIT"
+LICENSE="MIT"
 SLOT="0"
 KEYWORDS="~amd64"
 IUSE="test"
 RESTRICT="!test? ( test )"
 
 BDEPEND="
-	>=dev-lang/go-1.27.3
+	>=dev-lang/go-1.27.5
 	test? (
 		|| (
 			dev-lang/zig:${ZIG_SLOT}[llvm(+)]
