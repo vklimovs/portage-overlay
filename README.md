@@ -33,7 +33,8 @@ differently.
   place, not even for a comment or a typo. A change to it, to its `files/` or to
   its vendor tarball renames it to the next `-r<n>`, or to a new version.
   Portage rebuilds for a new revision, not for an edit, so hosts would keep the
-  old build. Unpushed commits share one revision.
+  old build. Unpushed commits share one revision. Live (`-9999`) ebuilds are
+  edited in place, since they are rebuilt on request.
 - *Unbundling is policy,* not per-package judgment:
   [UNBUNDLING.md](UNBUNDLING.md), with `net-analyzer/zeek` as the reference
   implementation.
@@ -124,12 +125,13 @@ fetched.
 
 ## Working on it
 
-The first line below is a gate, but it sees only ebuilds, not a changed `files/`
-entry or vendor tarball. The rest is the ideal: a typo fix needs no build test.
-Take the steps a change earns, and know which you skipped.
+The first line below is a gate and must print nothing, but it sees only ebuilds,
+not a changed `files/` entry or vendor tarball. The rest is the ideal: a typo
+fix needs no build test. Take the steps a change earns, and know which you
+skipped.
 
 ```sh
-git diff --diff-filter=M --name-only @{u} -- '*.ebuild'  # must print nothing
+git diff --diff-filter=M --name-only @{u} -- '*.ebuild' ':!*-9999.ebuild'
 ebuild <pkg>.ebuild manifest       # refresh distfile digests
 ebuild <pkg>.ebuild clean install  # phase loop; proves nothing about sandboxing
 emerge -1 <pkg>                    # real FEATURES="sandbox network-sandbox"
